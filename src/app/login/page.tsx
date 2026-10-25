@@ -1,11 +1,11 @@
 'use client';
 
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PageShell, cardClass } from '@/components/ui/surface';
 import { login } from '@/lib/api/auth';
+import { loginSchema } from '@/lib/api/schemas/auth';
 
 export default function Page() {
   const router = useRouter();
@@ -19,11 +19,19 @@ export default function Page() {
     const formData = new FormData(e.currentTarget);
     const email = String(formData.get('email') || '');
     const password = String(formData.get('password') || '');
+    const parsed = loginSchema.safeParse({ email: email.trim().toLowerCase(), password });
+
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message || 'Check your login details');
+      setLoading(false);
+      return;
+    }
+
     try {
-      await login({ email, password });
-      router.push('/profile');
-    } catch (err: any) {
-      setError(err?.message || 'Login failed');
+      await login({ ...parsed.data, clientType: 'web' });
+      router.replace('/profile');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
       setLoading(false);
     }

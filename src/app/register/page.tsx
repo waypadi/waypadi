@@ -1,11 +1,11 @@
 'use client';
 
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PageShell, cardClass } from '@/components/ui/surface';
-import { register } from '@/lib/api/auth';
+import { requestOtp } from '@/lib/api/auth';
+import { registerSchema } from '@/lib/api/schemas/auth';
 
 export default function Page() {
   const router = useRouter();
@@ -17,23 +17,47 @@ export default function Page() {
     setError(null);
     setLoading(true);
     const formData = new FormData(e.currentTarget);
-    const firstName = String(formData.get('firstName') || '');
-    const lastName = String(formData.get('lastName') || '');
-    const email = String(formData.get('email') || '');
+    const firstName = String(formData.get('firstName') || '').trim();
+    const lastName = String(formData.get('lastName') || '').trim();
+    const email = String(formData.get('email') || '').trim();
+    const phone = String(formData.get('phone') || '').trim();
     const password = String(formData.get('password') || '');
     const confirmPassword = String(formData.get('confirmPassword') || '');
 
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
+    const parsed = registerSchema.safeParse({
+      firstName: firstName || undefined,
+      lastName: lastName || undefined,
+      email: email ? email.toLowerCase() : undefined,
+      phone,
+      password,
+      confirmPassword,
+    });
+
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message || 'Check your registration details');
       setLoading(false);
       return;
     }
 
     try {
-      await register({ firstName, lastName, email, password, confirmPassword });
-      router.push('/profile');
-    } catch (err: any) {
-      setError(err?.message || 'Registration failed');
+      const res = await requestOtp({ phone: parsed.data.phone, purpose: 'registration' });
+      const challengeId = (res as any)?.challengeId || (res as any)?.data?.challengeId;
+
+      if (!challengeId) {
+        throw new Error('Failed to send verification code');
+      }
+
+      const params = new URLSearchParams();
+      params.set('challengeId', challengeId);
+      params.set('phone', parsed.data.phone);
+      params.set('password', parsed.data.password);
+      if (parsed.data.firstName) params.set('firstName', parsed.data.firstName);
+      if (parsed.data.lastName) params.set('lastName', parsed.data.lastName);
+      if (parsed.data.email) params.set('email', parsed.data.email);
+
+      router.push(`/verify?${params.toString()}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed');
     } finally {
       setLoading(false);
     }
@@ -76,15 +100,28 @@ export default function Page() {
             </div>
           </div>
           <div>
+            <label className="mb-1 block text-[10px] font-bold uppercase tracking-[1.2px] text-[#958777]" htmlFor="phone">
+              Phone number
+            </label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              required
+              className="block w-full rounded-xl border border-[#ece3d7] bg-[#fffefa] px-3 py-2.5 text-[12px] font-semibold text-[#3b2a1c] outline-none transition-[border-color,box-shadow] placeholder:font-normal placeholder:text-[#a3988a] focus:border-[#e6a12b] focus:shadow-[0_0_0_3px_rgba(230,161,43,0.12)]"
+              placeholder="e.g. +2348012345678"
+            />
+          </div>
+          <div>
             <label className="mb-1 block text-[10px] font-bold uppercase tracking-[1.2px] text-[#958777]" htmlFor="email">
-              Email
+              Email (optional)
             </label>
             <input
               id="email"
               name="email"
               type="email"
               autoComplete="email"
-              required
               className="block w-full rounded-xl border border-[#ece3d7] bg-[#fffefa] px-3 py-2.5 text-[12px] font-semibold text-[#3b2a1c] outline-none transition-[border-color,box-shadow] placeholder:font-normal placeholder:text-[#a3988a] focus:border-[#e6a12b] focus:shadow-[0_0_0_3px_rgba(230,161,43,0.12)]"
               placeholder="you@example.com"
             />
@@ -158,7 +195,7 @@ export default function Page() {
             type="submit"
             disabled={loading}
           >
-            {loading ? 'Signing up…' : 'Sign up'}
+            {loading ? 'Sending code…' : 'Send verification code'}
           </button>
         </form>
 

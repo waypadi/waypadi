@@ -60,6 +60,14 @@ _Last updated: Phase 00_
 - Booking failures: `'missing' | 'full'`
 - No structured API error codes yet (no external API)
 
+## Frontend authentication integration
+
+Authentication requests use `NEXT_PUBLIC_API_BASE_URL`, include browser credentials for API-managed web sessions, and send `clientType: "web"` for registration and login. Password confirmation is validated in the browser and is not sent to the API.
+
+The password-reset UI uses the existing OTP endpoints: request a challenge with `purpose: "password_reset"`, verify its `challengeId` and code to obtain a `verificationToken`, then submit that token with the new password. The API response is expected to include `challengeId` and `verificationToken` for those respective steps.
+
+The API client accepts empty success bodies (including `201 Created`) and parses problem-details responses using their `detail`, `title`, or `code` fields.
+
 ## Pagination
 - Not implemented
 

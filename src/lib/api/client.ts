@@ -18,6 +18,9 @@ export class ApiClient {
 
   private async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const { timeout = 30000, headers, ...rest } = options;
+    if (!this.baseUrl) {
+      throw new ApiError('API base URL is not configured. Set NEXT_PUBLIC_API_BASE_URL for browser requests.', 0, 'API_BASE_URL_MISSING');
+    }
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
@@ -33,39 +36,44 @@ export class ApiClient {
         signal: controller.signal,
       });
 
-      if (!res.ok) {
-        let details: unknown;
-        let message = `Request failed: ${res.status}`;
+      const responseText = await res.text();
+      const contentType = res.headers.get('content-type') || '';
+      const isJson = contentType.includes('application/json') || contentType.includes('+json');
+      let responseBody: unknown = responseText;
+      let invalidJson = false;
+
+      if (responseText && isJson) {
         try {
-          const contentType = res.headers.get('content-type') || '';
-          if (contentType.includes('application/json')) {
-            const json = await res.json();
-            details = json;
-            if (json && typeof json === 'object') {
-              const errMsg = (json as any).message || (json as any).error || (json as any).msg;
-              if (errMsg) {
-                message = typeof errMsg === 'string' ? errMsg : message;
-              }
-            }
-          } else {
-            const text = await res.text();
-            details = text;
-            if (text && typeof text === 'string' && text.length < 200) {
-              message = text;
-            }
-          }
+          responseBody = JSON.parse(responseText);
         } catch {
-          try {
-            details = await res.text();
-          } catch {
-            details = undefined;
-          }
+          invalidJson = true;
         }
-        throw new ApiError(message, res.status, undefined, details);
       }
 
-      if (res.status === 204) return undefined as T;
-      return res.json() as Promise<T>;
+      if (res.ok && invalidJson) {
+        throw new ApiError('The server returned an invalid JSON response', 502, 'INVALID_RESPONSE', responseText);
+      }
+
+      if (!res.ok) {
+        let message = `Request failed: ${res.status}`;
+        let code: string | undefined;
+        if (responseBody && typeof responseBody === 'object') {
+          const body = responseBody as Record<string, unknown>;
+          code = typeof body.code === 'string' ? body.code : undefined;
+          const candidate = body.detail ?? body.message ?? body.error ?? body.msg ?? body.title;
+          if (typeof candidate === 'string' && candidate) {
+            message = candidate;
+          } else if (Array.isArray(candidate)) {
+            message = candidate.filter((item): item is string => typeof item === 'string').join(', ') || message;
+          }
+        } else if (typeof responseBody === 'string' && responseBody.length > 0 && responseBody.length < 200) {
+          message = responseBody;
+        }
+        throw new ApiError(message, res.status, code, responseBody);
+      }
+
+      if (res.status === 204 || !responseText) return undefined as T;
+      return responseBody as T;
     } catch (error) {
       if (error instanceof ApiError) throw error;
       if ((error as Error).name === 'AbortError') throw new ApiError('Request timeout', 408);
@@ -84,15 +92,15 @@ export class ApiClient {
   }
 
   post<T>(path: string, body?: unknown, options?: RequestOptions) {
-    return this.request<T>(path, { ...options, method: 'POST', body: body ? JSON.stringify(body) : undefined });
+    return this.request<T>(path, { ...options, method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
   }
 
   put<T>(path: string, body?: unknown, options?: RequestOptions) {
-    return this.request<T>(path, { ...options, method: 'PUT', body: body ? JSON.stringify(body) : undefined });
+    return this.request<T>(path, { ...options, method: 'PUT', body: body === undefined ? undefined : JSON.stringify(body) });
   }
 
   patch<T>(path: string, body?: unknown, options?: RequestOptions) {
-    return this.request<T>(path, { ...options, method: 'PATCH', body: body ? JSON.stringify(body) : undefined });
+    return this.request<T>(path, { ...options, method: 'PATCH', body: body === undefined ? undefined : JSON.stringify(body) });
   }
 
   delete<T>(path: string, options?: RequestOptions) {

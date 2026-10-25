@@ -1,6 +1,7 @@
 import { apiClient } from './client';
 import { endpoints } from './endpoints';
-import type { ForgotPasswordInput, LoginInput, ProfileInput, RegisterInput, ResetPasswordInput, User } from './schemas/auth';
+import { userSchema, type ForgotPasswordInput, type LoginInput, type ProfileInput, type RegisterInput, type User } from './schemas/auth';
+import { ApiError } from './errors';
 
 export type WebAuthResponse = {
   user: User;
@@ -19,31 +20,40 @@ export type MobileAuthResponse = {
 
 export type AuthResponse = WebAuthResponse | MobileAuthResponse;
 
+export type OtpChallengeResponse = {
+  challengeId: string;
+  message?: string;
+};
+
+export type OtpVerificationResponse = {
+  verificationToken: string;
+};
+
 export async function requestOtp(input: {
   phone?: string;
   email?: string;
   purpose: 'registration' | 'login' | 'password_reset';
-}) {
-  return apiClient.post(endpoints.auth.otpRequest, input);
+}): Promise<OtpChallengeResponse> {
+  return apiClient.post<OtpChallengeResponse>(endpoints.auth.otpRequest, input);
 }
 
-export async function verifyOtp(input: { challengeId: string; code: string }) {
-  return apiClient.post(endpoints.auth.otpVerify, input);
+export async function verifyOtp(input: { challengeId: string; code: string }): Promise<OtpVerificationResponse> {
+  return apiClient.post<OtpVerificationResponse>(endpoints.auth.otpVerify, input);
 }
 
-export async function login(input: LoginInput & { clientType?: 'web' | 'mobile'; deviceId?: string; deviceName?: string }): Promise<AuthResponse> {
+export async function login(input: LoginInput & { clientType?: 'web' | 'mobile'; deviceId?: string; deviceName?: string }): Promise<AuthResponse | undefined> {
   return apiClient.post<AuthResponse>(endpoints.auth.login, input);
 }
 
 export async function register(
-  input: RegisterInput &
-    Partial<{
-      verificationToken: string;
-      clientType: 'web' | 'mobile';
-      deviceId: string;
-      deviceName: string;
-    }>,
-): Promise<AuthResponse> {
+  input: Omit<RegisterInput, 'confirmPassword'> & {
+    phone: string;
+    verificationToken: string;
+    clientType?: 'web' | 'mobile';
+    deviceId?: string;
+    deviceName?: string;
+  },
+): Promise<AuthResponse | undefined> {
   return apiClient.post<AuthResponse>(endpoints.auth.register, input);
 }
 
@@ -86,18 +96,20 @@ export async function confirmEmailVerification(input: { challengeId: string; cod
 export async function getCurrentUser(): Promise<User | null> {
   try {
     const res = await apiClient.get<{ user: User } | User>(endpoints.user.me);
-    if (res && typeof res === 'object' && 'user' in res && (res as any).user) {
-      return (res as any).user;
-    }
-    return res as User;
-  } catch {
-    return null;
+    const user = res && typeof res === 'object' && 'user' in res ? res.user : res;
+    return userSchema.parse(user);
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return null;
+    throw error;
   }
 }
 
-export async function forgotPassword(input: ForgotPasswordInput): Promise<{ message: string }> {
-  // Backend uses password/reset with verification token flow; keep for compatibility if used
-  return apiClient.post<{ message: string }>(endpoints.auth.resetPassword, input as any);
+export async function forgotPassword(input: ForgotPasswordInput): Promise<OtpChallengeResponse> {
+  const response = await requestOtp({ email: input.email, purpose: 'password_reset' });
+  if (!response?.challengeId) {
+    throw new ApiError('The password reset request did not return a verification challenge', 502, 'INVALID_AUTH_RESPONSE', response);
+  }
+  return response;
 }
 
 export async function getProfile(): Promise<User> {
@@ -105,7 +117,9 @@ export async function getProfile(): Promise<User> {
 }
 
 export async function updateProfile(input: ProfileInput): Promise<User> {
-  return apiClient.patch<User>(endpoints.user.profile, input);
+  const response = await apiClient.patch<User | { user: User }>(endpoints.user.profile, input);
+  const user = response && typeof response === 'object' && 'user' in response ? response.user : response;
+  return userSchema.parse(user);
 }
 
 export async function deleteMe(): Promise<void> {

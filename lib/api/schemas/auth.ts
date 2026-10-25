@@ -7,10 +7,10 @@ export const loginSchema = z.object({
 
 export const registerSchema = z
   .object({
-    firstName: z.string().min(1, 'First name is required').max(50),
-    lastName: z.string().min(1, 'Last name is required').max(50),
-    email: z.string().email('Enter a valid email address'),
-    phone: z.string().min(7, 'Enter a valid phone number').max(20).optional(),
+    firstName: z.string().trim().max(50).optional(),
+    lastName: z.string().trim().max(50).optional(),
+    email: z.string().email('Enter a valid email address').optional().or(z.literal('')),
+    phone: z.string().min(8, 'Enter a valid phone number').max(20),
     password: z.string().min(8, 'Password must be at least 8 characters'),
     confirmPassword: z.string().min(8, 'Confirm your password'),
   })

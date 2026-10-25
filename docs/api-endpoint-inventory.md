@@ -2,7 +2,7 @@
 
 _Last updated: Phase 00 (repository inspection)_
 
-This frontend currently uses **Next.js Server Actions** and a **file-backed JSON store** (`data/waypadi.json`) for all ride/request/booking operations. No external REST/GraphQL API is wired yet.
+Ride/request/booking operations still use **Next.js Server Actions** and a **file-backed JSON store** (`data/waypadi.json`). Authentication uses the external REST API configured by `NEXT_PUBLIC_API_BASE_URL`.
 
 ## Discovered API surface (current implementation)
 
@@ -15,10 +15,16 @@ This frontend currently uses **Next.js Server Actions** and a **file-backed JSON
 | Requests list | Server Component read | `lib/server/requests.ts::listRequests` | None | `/requests` | Filters open + upcoming |
 | Request detail | Server Component read | `lib/server/requests.ts::getRequest` | None | `/rides/new?request=...` | Prefills offer form |
 | Create request | Server Action | `features/requests/actions.ts::createRequestAction` | None (no auth yet) | `/requests/new` | Validates, creates open request, redirects |
+| Register | `POST` | `/auth/register` | API-managed web session | `/register` | Sends name, email, password, and `clientType: "web"`; password confirmation stays client-side |
+| Login | `POST` | `/auth/login` | API-managed web session | `/login` | Sends `clientType: "web"` and includes credentials |
+| Current user | `GET` | `/users/me` | API-managed web session | `/profile` | Accepts a user or `{ user }` response; 401/403 means signed out |
+| Logout | `POST` | `/auth/logout` | API-managed web session | `/profile` | Clears the API session |
+| Request password reset | `POST` | `/auth/otp/request` | None | `/forgot-password` | Uses `purpose: "password_reset"` and expects `challengeId` |
+| Verify reset code | `POST` | `/auth/otp/verify` | None | `/reset-password` | Expects `challengeId` and code; returns `verificationToken` |
+| Reset password | `POST` | `/auth/password/reset` | Verification token | `/reset-password` | Sends `verificationToken` and `newPassword` |
 
 ## Missing / to be discovered
 
-- Authentication endpoints (login/register/session) — **not implemented**
 - Backend REST API (if exists separately) — **not found in this repo**
 - Admin endpoints — **not implemented**
 - Payments — **not implemented**
