@@ -1,13 +1,44 @@
+'use client';
+
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { PageShell, cardClass } from '@/components/ui/surface';
-
-export const metadata: Metadata = {
-  title: 'Sign up — WayPadi',
-  description: 'Create your WayPadi account to find rides, offer seats, or post requests.',
-};
+import { register } from '@/lib/api/auth';
 
 export default function Page() {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    const formData = new FormData(e.currentTarget);
+    const firstName = String(formData.get('firstName') || '');
+    const lastName = String(formData.get('lastName') || '');
+    const email = String(formData.get('email') || '');
+    const password = String(formData.get('password') || '');
+    const confirmPassword = String(formData.get('confirmPassword') || '');
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      setLoading(false);
+      return;
+    }
+
+    try {
+      await register({ firstName, lastName, email, password, confirmPassword });
+      router.push('/profile');
+    } catch (err: any) {
+      setError(err?.message || 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <PageShell>
       <div className={`${cardClass} mx-auto max-w-[480px] p-6 max-[760px]:p-5`}>
@@ -17,7 +48,7 @@ export default function Page() {
           <p className="m-0 text-[12px] text-[#918373]">Find rides, offer seats, or post requests across Lagos.</p>
         </div>
 
-        <form className="grid gap-3" noValidate>
+        <form className="grid gap-3" noValidate onSubmit={handleSubmit}>
           <div className="grid gap-3 min-[400px]:grid-cols-2">
             <div>
               <label className="mb-1 block text-[10px] font-bold uppercase tracking-[1.2px] text-[#958777]" htmlFor="firstName">
@@ -62,36 +93,72 @@ export default function Page() {
             <label className="mb-1 block text-[10px] font-bold uppercase tracking-[1.2px] text-[#958777]" htmlFor="password">
               Password
             </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              className="block w-full rounded-xl border border-[#ece3d7] bg-[#fffefa] px-3 py-2.5 text-[12px] font-semibold text-[#3b2a1c] outline-none transition-[border-color,box-shadow] placeholder:font-normal placeholder:text-[#a3988a] focus:border-[#e6a12b] focus:shadow-[0_0_0_3px_rgba(230,161,43,0.12)]"
-              placeholder="At least 8 characters"
-            />
+            <div className="relative">
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                required
+                className="block w-full rounded-xl border border-[#ece3d7] bg-[#fffefa] px-3 py-2.5 pr-10 text-[12px] font-semibold text-[#3b2a1c] outline-none transition-[border-color,box-shadow] placeholder:font-normal placeholder:text-[#a3988a] focus:border-[#e6a12b] focus:shadow-[0_0_0_3px_rgba(230,161,43,0.12)]"
+                placeholder="At least 8 characters"
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  const input = e.currentTarget.previousElementSibling as HTMLInputElement | null;
+                  if (input) input.type = input.type === 'password' ? 'text' : 'password';
+                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#958777] transition-colors hover:bg-[#f7efe6] hover:text-[#6b5843]"
+                aria-label="Show or hide password"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
           </div>
           <div>
             <label className="mb-1 block text-[10px] font-bold uppercase tracking-[1.2px] text-[#958777]" htmlFor="confirmPassword">
               Confirm password
             </label>
-            <input
-              id="confirmPassword"
-              name="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              required
-              className="block w-full rounded-xl border border-[#ece3d7] bg-[#fffefa] px-3 py-2.5 text-[12px] font-semibold text-[#3b2a1c] outline-none transition-[border-color,box-shadow] placeholder:font-normal placeholder:text-[#a3988a] focus:border-[#e6a12b] focus:shadow-[0_0_0_3px_rgba(230,161,43,0.12)]"
-            />
+            <div className="relative">
+              <input
+                id="confirmPassword"
+                name="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                required
+                className="block w-full rounded-xl border border-[#ece3d7] bg-[#fffefa] px-3 py-2.5 pr-10 text-[12px] font-semibold text-[#3b2a1c] outline-none transition-[border-color,box-shadow] placeholder:font-normal placeholder:text-[#a3988a] focus:border-[#e6a12b] focus:shadow-[0_0_0_3px_rgba(230,161,43,0.12)]"
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  const input = e.currentTarget.previousElementSibling as HTMLInputElement | null;
+                  if (input) input.type = input.type === 'password' ? 'text' : 'password';
+                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#958777] transition-colors hover:bg-[#f7efe6] hover:text-[#6b5843]"
+                aria-label="Show or hide password"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
           </div>
 
+          {error && (
+            <p className="m-0 text-[11px] font-semibold text-red-600">{error}</p>
+          )}
+
           <button
-            className="mt-1 inline-flex min-h-11 items-center justify-center rounded-[11px] bg-amber px-5 text-[12px] font-bold text-[#322112] shadow-[0_6px_16px_rgba(219,144,18,0.16)] transition-colors hover:bg-[#ffc447]"
+            className="mt-1 inline-flex min-h-11 items-center justify-center rounded-[11px] bg-amber px-5 text-[12px] font-bold text-[#322112] shadow-[0_6px_16px_rgba(219,144,18,0.16)] transition-colors hover:bg-[#ffc447] disabled:opacity-60"
             type="submit"
-            disabled
+            disabled={loading}
           >
-            Sign up (connect to backend)
+            {loading ? 'Signing up…' : 'Sign up'}
           </button>
         </form>
 
