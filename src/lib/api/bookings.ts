@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import { endpoints } from './endpoints';
+import type { Booking, Paginated } from './types';
 
 export type CreateBookingInput = {
   rideOfferId: string;
@@ -15,54 +16,50 @@ export type CreateBookingInput = {
   paymentMethod?: 'ONLINE';
 };
 
-export async function createBooking(input: CreateBookingInput, idempotencyKey?: string) {
-  return apiClient.post(endpoints.bookings.create, input, idempotencyKey ? { headers: { 'idempotency-key': idempotencyKey } } : undefined);
+function idempotencyOptions(key?: string) {
+  return key ? { headers: { 'idempotency-key': key } } : undefined;
 }
 
-export async function getBooking(id: string) {
-  try {
-    return apiClient.get(endpoints.bookings.detail(id));
-  } catch {
-    return null;
-  }
+export function createBooking(input: CreateBookingInput, idempotencyKey?: string) {
+  return apiClient.post<Booking>(
+    endpoints.bookings.create,
+    input,
+    idempotencyOptions(idempotencyKey),
+  );
 }
 
-export async function getMyBookings() {
-  try {
-    return apiClient.get(endpoints.bookings.me);
-  } catch {
-    return [];
-  }
+export function getBooking(id: string) {
+  return apiClient.get<Booking>(endpoints.bookings.detail(id));
 }
 
-export async function getDriverBookings() {
-  try {
-    return apiClient.get(endpoints.bookings.driver);
-  } catch {
-    return [];
-  }
+export function getMyBookings() {
+  return apiClient.get<Paginated<Booking>>(endpoints.bookings.me);
 }
 
-export async function getDriverBookingRequests() {
-  try {
-    return apiClient.get(endpoints.bookings.driver);
-  } catch {
-    return [];
-  }
+export function getDriverBookings() {
+  return apiClient.get<Paginated<Booking>>(endpoints.bookings.driver);
 }
 
-export async function approveBooking(bookingId: string) {
-  return apiClient.post(endpoints.bookings.approve(bookingId));
+/** @deprecated Use `getDriverBookings`; the endpoint is the same. */
+export const getDriverBookingRequests = getDriverBookings;
+
+export function approveBooking(bookingId: string) {
+  return apiClient.post<Booking>(endpoints.bookings.approve(bookingId));
 }
 
-export async function rejectBooking(bookingId: string, reason?: string) {
-  return apiClient.post(endpoints.bookings.decline(bookingId), reason ? { reason } : undefined);
+export function declineBooking(bookingId: string, reason?: string) {
+  return apiClient.post<Booking>(
+    endpoints.bookings.decline(bookingId),
+    reason ? { reason } : undefined,
+  );
 }
 
-export async function declineBooking(bookingId: string, reason?: string) {
-  return apiClient.post(endpoints.bookings.decline(bookingId), reason ? { reason } : undefined);
-}
+/** @deprecated Use `declineBooking`. */
+export const rejectBooking = declineBooking;
 
-export async function cancelBooking(bookingId: string, reason?: string) {
-  return apiClient.post(endpoints.bookings.cancel(bookingId), reason ? { reason } : undefined);
+export function cancelBooking(bookingId: string, reason?: string) {
+  return apiClient.post<Booking>(
+    endpoints.bookings.cancel(bookingId),
+    reason ? { reason } : undefined,
+  );
 }

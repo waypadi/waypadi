@@ -1,8 +1,21 @@
 import { apiClient } from './client';
 import { endpoints } from './endpoints';
-import { userSchema, type ForgotPasswordInput, type LoginInput, type ProfileInput, type RegisterInput, type User } from './schemas/auth';
 import { ApiError } from './errors';
+import {
+  identifierToCredentials,
+  normalizeEmail,
+  userSchema,
+  type LoginInput,
+  type ProfileInput,
+  type RegisterInput,
+  type User,
+} from './schemas/auth';
+import type { RegistrationPolicy } from './types';
 
+/**
+ * The web client never receives tokens in the body: the API sets the
+ * `wp_access`, `wp_refresh` and `wp_csrf` cookies instead.
+ */
 export type WebAuthResponse = {
   user: User;
   csrfToken?: string;
@@ -10,55 +23,180 @@ export type WebAuthResponse = {
   refreshTokenExpiresAt?: string;
 };
 
-export type MobileAuthResponse = {
-  user: User;
-  accessToken: string;
-  refreshToken: string;
-  accessTokenExpiresAt?: string;
-  refreshTokenExpiresAt?: string;
+export type RegistrationPending = {
+  verificationRequired: true;
+  channel: 'phone' | 'email';
+  phone: string;
+  email?: string;
+  message: string;
 };
 
-export type AuthResponse = WebAuthResponse | MobileAuthResponse;
+/**
+ * True only when the API explicitly asks for a verification step. When both
+ * platform switches are off the API returns a full session instead, and the
+ * client must go straight to the signed-in area.
+ */
+export function isRegistrationPending(
+  response: WebAuthResponse | RegistrationPending,
+): response is RegistrationPending {
+  return (
+    'verificationRequired' in response &&
+    response.verificationRequired === true
+  );
+}
 
-export type OtpChallengeResponse = {
+export type OtpChannel = 'phone' | 'email';
+
+export type OtpChallenge = {
   challengeId: string;
-  message?: string;
+  channel: OtpChannel;
+  destination: string;
+  purpose: string;
+  expiresAt: string;
+  /** Present only while the API runs with OTP_DEV_MODE=true. */
+  devCode?: string;
 };
 
-export type OtpVerificationResponse = {
+export type OtpVerification = {
   verificationToken: string;
+  expiresAt: string;
+  purpose: string;
 };
+
+export type AuthSession = {
+  id: string;
+  clientType: 'web' | 'mobile';
+  deviceId: string | null;
+  deviceName: string | null;
+  userAgent: string | null;
+  ip: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  current: boolean;
+};
+
+const CSRF_COOKIE = 'wp_csrf';
+
+/** Cheap client-side check before asking the API "am I logged in?". */
+export function hasSessionHint(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.cookie
+    .split('; ')
+    .some((row) => row.startsWith(`${CSRF_COOKIE}=`));
+}
+
+export async function login(
+  input: LoginInput & { deviceId?: string; deviceName?: string },
+): Promise<WebAuthResponse | RegistrationPending> {
+  const { identifier, password } = input;
+  return apiClient.post<WebAuthResponse | RegistrationPending>(
+    endpoints.auth.login,
+    {
+      ...identifierToCredentials(identifier),
+      password,
+      clientType: 'web',
+      ...(input.deviceId ? { deviceId: input.deviceId } : {}),
+      ...(input.deviceName ? { deviceName: input.deviceName } : {}),
+    },
+  );
+}
+
+export async function register(
+  input: RegisterInput,
+): Promise<WebAuthResponse | RegistrationPending> {
+  return apiClient.post<WebAuthResponse | RegistrationPending>(
+    endpoints.auth.register,
+    {
+      phone: input.phone,
+      password: input.password,
+      ...(input.email ? { email: normalizeEmail(input.email) } : {}),
+      ...(input.firstName ? { firstName: input.firstName } : {}),
+      ...(input.lastName ? { lastName: input.lastName } : {}),
+      clientType: 'web',
+    },
+  );
+}
+
+export async function getRegistrationPolicy(): Promise<RegistrationPolicy> {
+  return apiClient.get<RegistrationPolicy>(endpoints.auth.registrationPolicy);
+}
+
+export async function verifyRegistration(input: {
+  phone: string;
+  code: string;
+}): Promise<WebAuthResponse | RegistrationPending> {
+  return apiClient.post<WebAuthResponse | RegistrationPending>(
+    endpoints.auth.registerVerify,
+    {
+      phone: input.phone,
+      code: input.code,
+      clientType: 'web',
+    },
+  );
+}
+
+export async function resendRegistration(
+  phone: string,
+): Promise<{ sent: boolean; phone: string }> {
+  return apiClient.post(endpoints.auth.registerResend, { phone });
+}
+
+export async function verifyRegistrationEmail(input: {
+  email: string;
+  code: string;
+}): Promise<WebAuthResponse> {
+  return apiClient.post<WebAuthResponse>(endpoints.auth.registerEmailVerify, {
+    email: normalizeEmail(input.email),
+    code: input.code,
+    clientType: 'web',
+  });
+}
+
+export async function resendRegistrationEmail(
+  email: string,
+): Promise<{ sent: boolean; email: string }> {
+  return apiClient.post(endpoints.auth.registerEmailResend, {
+    email: normalizeEmail(email),
+  });
+}
 
 export async function requestOtp(input: {
   phone?: string;
   email?: string;
   purpose: 'registration' | 'login' | 'password_reset';
-}): Promise<OtpChallengeResponse> {
-  return apiClient.post<OtpChallengeResponse>(endpoints.auth.otpRequest, input);
+}): Promise<OtpChallenge> {
+  return apiClient.post<OtpChallenge>(endpoints.auth.otpRequest, input);
 }
 
-export async function verifyOtp(input: { challengeId: string; code: string }): Promise<OtpVerificationResponse> {
-  return apiClient.post<OtpVerificationResponse>(endpoints.auth.otpVerify, input);
+export async function verifyOtp(input: {
+  challengeId: string;
+  code: string;
+}): Promise<OtpVerification> {
+  return apiClient.post<OtpVerification>(endpoints.auth.otpVerify, input);
 }
 
-export async function login(input: LoginInput & { clientType?: 'web' | 'mobile'; deviceId?: string; deviceName?: string }): Promise<AuthResponse | undefined> {
-  return apiClient.post<AuthResponse>(endpoints.auth.login, input);
+/** Starts the password-reset flow with either an email address or phone number. */
+export async function requestPasswordReset(
+  identifier: string,
+): Promise<OtpChallenge> {
+  return requestOtp({
+    ...identifierToCredentials(identifier),
+    purpose: 'password_reset',
+  });
 }
 
-export async function register(
-  input: Omit<RegisterInput, 'confirmPassword'> & {
-    phone: string;
-    verificationToken: string;
-    clientType?: 'web' | 'mobile';
-    deviceId?: string;
-    deviceName?: string;
-  },
-): Promise<AuthResponse | undefined> {
-  return apiClient.post<AuthResponse>(endpoints.auth.register, input);
+export async function resetPassword(input: {
+  verificationToken: string;
+  newPassword: string;
+}): Promise<void> {
+  await apiClient.post(endpoints.auth.resetPassword, input);
 }
 
-export async function refresh(input: { refreshToken?: string; clientType?: 'web' | 'mobile' } = {}): Promise<AuthResponse> {
-  return apiClient.post<AuthResponse>(endpoints.auth.refresh, input);
+export async function refresh(): Promise<WebAuthResponse> {
+  return apiClient.post<WebAuthResponse>(endpoints.auth.refresh, {
+    clientType: 'web',
+  });
 }
 
 export async function logout(): Promise<void> {
@@ -69,57 +207,62 @@ export async function logoutAll(): Promise<void> {
   await apiClient.post(endpoints.auth.logoutAll);
 }
 
-export async function getSessions() {
-  return apiClient.get(endpoints.auth.sessions);
+export async function getSessions(): Promise<AuthSession[]> {
+  return apiClient.get<AuthSession[]>(endpoints.auth.sessions);
 }
 
 export async function revokeSession(sessionId: string): Promise<void> {
   await apiClient.delete(endpoints.auth.revokeSession(sessionId));
 }
 
-export async function changePassword(input: { currentPassword: string; newPassword: string }): Promise<void> {
+export async function changePassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> {
   await apiClient.post(endpoints.auth.changePassword, input);
 }
 
-export async function resetPassword(input: { verificationToken: string; newPassword: string }): Promise<void> {
-  await apiClient.post(endpoints.auth.resetPassword, input);
+export async function requestEmailVerification(): Promise<OtpChallenge> {
+  return apiClient.post<OtpChallenge>(endpoints.auth.requestEmailVerification);
 }
 
-export async function requestEmailVerification() {
-  return apiClient.post(endpoints.auth.requestEmailVerification);
-}
-
-export async function confirmEmailVerification(input: { challengeId: string; code: string }) {
-  return apiClient.post(endpoints.auth.confirmEmailVerification, input);
+export async function confirmEmailVerification(input: {
+  challengeId: string;
+  code: string;
+}): Promise<User> {
+  const response = await apiClient.post<User>(
+    endpoints.auth.confirmEmailVerification,
+    input,
+  );
+  return userSchema.parse(response);
 }
 
 export async function getCurrentUser(): Promise<User | null> {
   try {
-    const res = await apiClient.get<{ user: User } | User>(endpoints.user.me);
-    const user = res && typeof res === 'object' && 'user' in res ? res.user : res;
-    return userSchema.parse(user);
+    const response = await apiClient.get<User>(endpoints.user.me);
+    return userSchema.parse(response);
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return null;
+    if (
+      error instanceof ApiError &&
+      (error.status === 401 || error.status === 403)
+    ) {
+      return null;
+    }
     throw error;
   }
 }
 
-export async function forgotPassword(input: ForgotPasswordInput): Promise<OtpChallengeResponse> {
-  const response = await requestOtp({ email: input.email, purpose: 'password_reset' });
-  if (!response?.challengeId) {
-    throw new ApiError('The password reset request did not return a verification challenge', 502, 'INVALID_AUTH_RESPONSE', response);
-  }
-  return response;
-}
-
 export async function getProfile(): Promise<User> {
-  return apiClient.get<User>(endpoints.user.profile);
+  return userSchema.parse(await apiClient.get<User>(endpoints.user.profile));
 }
 
 export async function updateProfile(input: ProfileInput): Promise<User> {
-  const response = await apiClient.patch<User | { user: User }>(endpoints.user.profile, input);
-  const user = response && typeof response === 'object' && 'user' in response ? response.user : response;
-  return userSchema.parse(user);
+  const response = await apiClient.patch<User>(endpoints.user.profile, {
+    firstName: input.firstName,
+    lastName: input.lastName,
+    ...(input.email ? { email: normalizeEmail(input.email) } : {}),
+  });
+  return userSchema.parse(response);
 }
 
 export async function deleteMe(): Promise<void> {

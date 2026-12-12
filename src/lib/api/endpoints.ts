@@ -1,21 +1,21 @@
+/**
+ * Paths for the live WayPadi API (`/api/v1` is the configured base URL).
+ *
+ * Marketplace paths follow `docs/architecture/api-surface.md`: ride offers,
+ * ride requests and request offers. The old local-store routes (`/rides`,
+ * `/trips`, `/route-requests`, `/offers`) do not exist on the backend.
+ */
 export const endpoints = {
-  rides: {
-    list: '/rides',
-    detail: (id: string) => `/rides/${id}`,
-    create: '/rides',
-    book: (id: string) => `/rides/${id}/book`,
-  },
-  requests: {
-    list: '/requests',
-    detail: (id: string) => `/requests/${id}`,
-    create: '/requests',
-    offer: (id: string) => `/requests/${id}/offer`,
-  },
   auth: {
     otpRequest: '/auth/otp/request',
     otpVerify: '/auth/otp/verify',
     login: '/auth/login',
     register: '/auth/register',
+    registrationPolicy: '/auth/registration-policy',
+    registerVerify: '/auth/register/verify',
+    registerResend: '/auth/register/resend',
+    registerEmailVerify: '/auth/register/email/verify',
+    registerEmailResend: '/auth/register/email/resend',
     refresh: '/auth/refresh',
     logout: '/auth/logout',
     logoutAll: '/auth/logout-all',
@@ -29,7 +29,41 @@ export const endpoints = {
   user: {
     me: '/users/me',
     profile: '/users/me',
-    vehicle: '/user/vehicle',
+  },
+  rideOffers: {
+    create: '/ride-offers',
+    search: '/ride-offers/search',
+    mine: '/ride-offers/mine',
+    detail: (id: string) => `/ride-offers/${id}`,
+    update: (id: string) => `/ride-offers/${id}`,
+    publish: (id: string) => `/ride-offers/${id}/publish`,
+    cancel: (id: string) => `/ride-offers/${id}/cancel`,
+    start: (id: string) => `/ride-offers/${id}/start`,
+    complete: (id: string) => `/ride-offers/${id}/complete`,
+    locationSharing: (id: string) => `/ride-offers/${id}/location-sharing`,
+    location: (id: string) => `/ride-offers/${id}/location`,
+    bookings: (id: string) => `/ride-offers/${id}/bookings`,
+  },
+  rideRequests: {
+    create: '/ride-requests',
+    mine: '/ride-requests/mine',
+    available: '/ride-requests/available',
+    detail: (id: string) => `/ride-requests/${id}`,
+    cancel: (id: string) => `/ride-requests/${id}/cancel`,
+    offers: (id: string) => `/ride-requests/${id}/offers`,
+    submitOffer: (id: string) => `/ride-requests/${id}/offers`,
+    acceptOffer: (id: string, offerId: string) =>
+      `/ride-requests/${id}/offers/${offerId}/accept`,
+    declineOffer: (id: string, offerId: string) =>
+      `/ride-requests/${id}/offers/${offerId}/decline`,
+  },
+  requestOffers: {
+    detail: (offerId: string) => `/request-offers/${offerId}`,
+    withdraw: (offerId: string) => `/request-offers/${offerId}/withdraw`,
+  },
+  locations: {
+    search: '/locations/search',
+    serviceAreas: '/locations/service-areas',
   },
   bookings: {
     create: '/bookings',
@@ -55,10 +89,12 @@ export const endpoints = {
     documentsUploadUrl: '/drivers/me/documents/upload-url',
     documents: '/drivers/me/documents',
     document: (id: string) => `/drivers/me/documents/${id}`,
-    documentDownloadUrl: (id: string) => `/drivers/me/documents/${id}/download-url`,
+    documentDownloadUrl: (id: string) =>
+      `/drivers/me/documents/${id}/download-url`,
     vehicles: '/drivers/me/vehicles',
     vehicle: (id: string) => `/drivers/me/vehicles/${id}`,
-    vehicleDocumentsUploadUrl: (id: string) => `/drivers/me/vehicles/${id}/documents/upload-url`,
+    vehicleDocumentsUploadUrl: (id: string) =>
+      `/drivers/me/vehicles/${id}/documents/upload-url`,
     vehicleDocuments: (id: string) => `/drivers/me/vehicles/${id}/documents`,
   },
   admin: {
@@ -67,14 +103,27 @@ export const endpoints = {
     driverApprove: (id: string) => `/admin/drivers/${id}/approve`,
     driverReject: (id: string) => `/admin/drivers/${id}/reject`,
     driverSuspend: (id: string) => `/admin/drivers/${id}/suspend`,
-    driverVerificationHistory: (id: string) => `/admin/drivers/${id}/verification-history`,
-    reviewDocument: (driverId: string, documentId: string) => `/admin/drivers/${driverId}/documents/${documentId}`,
-    documentDownloadUrl: (driverId: string, documentId: string) => `/admin/drivers/${driverId}/documents/${documentId}/download-url`,
+    driverReinstate: (id: string) => `/admin/drivers/${id}/reinstate`,
+    driverVerificationHistory: (id: string) =>
+      `/admin/drivers/${id}/verification-history`,
+    reviewDocument: (driverId: string, documentId: string) =>
+      `/admin/drivers/${driverId}/documents/${documentId}`,
+    documentDownloadUrl: (driverId: string, documentId: string) =>
+      `/admin/drivers/${driverId}/documents/${documentId}/download-url`,
     vehicles: '/admin/vehicles',
+    vehicleDetail: (id: string) => `/admin/vehicles/${id}`,
     vehicleApprove: (id: string) => `/admin/vehicles/${id}/approve`,
     vehicleReject: (id: string) => `/admin/vehicles/${id}/reject`,
     vehicleSuspend: (id: string) => `/admin/vehicles/${id}/suspend`,
-    adminDrivers: '/admin/drivers', // keep for compatibility
+    vehicleReinstate: (id: string) => `/admin/vehicles/${id}/reinstate`,
+    users: '/admin/users',
+    userDetail: (id: string) => `/admin/users/${id}`,
+    updateUserStatus: (id: string) => `/admin/users/${id}/status`,
+    updateUserRoles: (id: string) => `/admin/users/${id}/roles`,
+    updateUserVerification: (id: string) => `/admin/users/${id}/verification`,
+    settings: '/admin/settings',
+    generalSettings: '/admin/settings/general',
+    config: '/admin/config',
     bookings: '/admin/bookings',
     trips: '/admin/trips',
     payments: '/admin/payments',
@@ -83,7 +132,6 @@ export const endpoints = {
     audit: '/admin/audit',
     metrics: '/admin/metrics',
     overrides: '/admin/overrides',
-    updateUserStatus: (id: string) => `/admin/users/${id}/status`,
   },
   notifications: {
     list: '/notifications',
@@ -112,5 +160,11 @@ export const endpoints = {
     create: '/payouts',
     markPaid: (id: string) => `/payouts/${id}/mark-paid`,
     ledger: '/payouts/ledger/entries',
+  },
+  health: {
+    check: '/health',
+    live: '/health/live',
+    dependencies: '/health/dependencies',
+    ready: '/health/ready',
   },
 } as const;

@@ -10,9 +10,10 @@ type RouteFiltersProps = {
   origin?: string;
   destination?: string;
   date?: string;
+  hidden?: Record<string, string | undefined>;
 };
 
-export function RouteFilters({ action, submitLabel, clearHref, origin, destination, date }: RouteFiltersProps) {
+export function RouteFilters({ action, submitLabel, clearHref, origin, destination, date, hidden }: RouteFiltersProps) {
   const hasFilters = Boolean(origin || destination || date);
 
   return (
@@ -21,6 +22,13 @@ export function RouteFilters({ action, submitLabel, clearHref, origin, destinati
       action={action}
       method="get"
     >
+      {hidden
+        ? Object.entries(hidden).map(([name, value]) =>
+            value ? (
+              <input key={name} name={name} type="hidden" value={value} />
+            ) : null,
+          )
+        : null}
       <Field label="Leaving from">
         <TextInput name="origin" placeholder="e.g. Yaba" defaultValue={origin} autoComplete="off" />
       </Field>

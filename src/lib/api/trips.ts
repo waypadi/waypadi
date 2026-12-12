@@ -1,52 +1,161 @@
-import { apiClient } from './client';
-import { z } from 'zod';
+/**
+ * Ride offers: a driver publishing spare seats on a specific journey.
+ *
+ * The API calls this resource a "ride offer" (`/ride-offers`); the UI still
+ * talks about rides and trips. Every wrapper throws `ApiError` so callers can
+ * decide how to present failures.
+ */
+import { apiClient } from "./client";
+import { endpoints } from "./endpoints";
+import type {
+  Booking,
+  GeoLineString,
+  GeoPoint,
+  Paginated,
+  RideOffer,
+  RideOfferSearchResult,
+  RideOfferStatus,
+  RideLiveLocation,
+} from "./types";
 
-export const tripSchema = z.object({
-  id: z.string(),
-  origin: z.string(),
-  destination: z.string(),
-  departureAt: z.string(),
-  pricePerSeat: z.number(),
-  seatsAvailable: z.number(),
-  seatsTotal: z.number().optional(),
-  driverName: z.string().optional(),
-  vehicle: z.string().optional(),
-  pickupPoint: z.string().optional(),
-});
+export type AddressInput = {
+  label: string;
+  address: string;
+  point: GeoPoint;
+};
 
-export type Trip = z.infer<typeof tripSchema>;
+export type CreateRideOfferInput = {
+  vehicleId: string;
+  serviceAreaId?: string;
+  origin: AddressInput;
+  destination: AddressInput;
+  route?: GeoLineString;
+  routeDistanceM?: number;
+  routeDurationS?: number;
+  departureAt: string;
+  seatsTotal: number;
+  farePerSeatKobo: number;
+  bookingPolicy?: "APPROVAL" | "INSTANT";
+  notes?: string;
+};
 
-export type TripSearchParams = {
+export type UpdateRideOfferInput = Partial<CreateRideOfferInput>;
+
+export type RideOfferSearchParams = {
   origin?: string;
   destination?: string;
   date?: string;
-  passengers?: number;
-  page?: number;
+  seats?: number;
+  originLat?: number;
+  originLng?: number;
+  destinationLat?: number;
+  destinationLng?: number;
+  departureAfter?: string;
+  departureBefore?: string;
+  serviceAreaId?: string;
+  radiusM?: number;
   limit?: number;
+  cursor?: string;
 };
 
-export async function searchTrips(params: TripSearchParams): Promise<{ trips: Trip[]; total?: number }> {
-  const query = new URLSearchParams();
-  if (params.origin) query.set('origin', params.origin);
-  if (params.destination) query.set('destination', params.destination);
-  if (params.date) query.set('date', params.date);
-  if (params.passengers) query.set('passengers', String(params.passengers));
-  if (params.page) query.set('page', String(params.page));
-  if (params.limit) query.set('limit', String(params.limit));
+export type ListMyRideOffersParams = {
+  status?: RideOfferStatus;
+  limit?: number;
+  cursor?: string;
+};
 
-  try {
-    const res = await apiClient.get<{ trips: Trip[]; total?: number } | Trip[]>(`/trips?${query.toString()}`);
-    if (Array.isArray(res)) return { trips: res };
-    return res;
-  } catch {
-    return { trips: [] };
+function queryString(
+  params: Record<string, string | number | undefined>,
+): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === "") continue;
+    query.set(key, String(value));
   }
+  const result = query.toString();
+  return result ? `?${result}` : "";
 }
 
-export async function getTrip(id: string): Promise<Trip | null> {
-  try {
-    return apiClient.get<Trip>(`/trips/${id}`);
-  } catch {
-    return null;
-  }
+export function searchRideOffers(
+  params: RideOfferSearchParams = {},
+): Promise<Paginated<RideOfferSearchResult>> {
+  return apiClient.get<Paginated<RideOfferSearchResult>>(
+    `${endpoints.rideOffers.search}${queryString(params)}`,
+  );
+}
+
+export function listMyRideOffers(
+  params: ListMyRideOffersParams = {},
+): Promise<Paginated<RideOffer>> {
+  return apiClient.get<Paginated<RideOffer>>(
+    `${endpoints.rideOffers.mine}${queryString(params)}`,
+  );
+}
+
+export function getRideOffer(id: string): Promise<RideOffer> {
+  return apiClient.get<RideOffer>(endpoints.rideOffers.detail(id));
+}
+
+export function createRideOffer(
+  input: CreateRideOfferInput,
+): Promise<RideOffer> {
+  return apiClient.post<RideOffer>(endpoints.rideOffers.create, input);
+}
+
+export function updateRideOffer(
+  id: string,
+  input: UpdateRideOfferInput,
+): Promise<RideOffer> {
+  return apiClient.patch<RideOffer>(endpoints.rideOffers.update(id), input);
+}
+
+export function publishRideOffer(id: string): Promise<RideOffer> {
+  return apiClient.post<RideOffer>(endpoints.rideOffers.publish(id));
+}
+
+export function cancelRideOffer(id: string): Promise<RideOffer> {
+  return apiClient.post<RideOffer>(endpoints.rideOffers.cancel(id));
+}
+
+export function startRideOffer(id: string): Promise<RideOffer> {
+  return apiClient.post<RideOffer>(endpoints.rideOffers.start(id));
+}
+
+export function completeRideOffer(id: string): Promise<RideOffer> {
+  return apiClient.post<RideOffer>(endpoints.rideOffers.complete(id));
+}
+
+export function startRideLocationSharing(
+  id: string,
+): Promise<{ enabled: true; expiresInSeconds: number }> {
+  return apiClient.post(endpoints.rideOffers.locationSharing(id));
+}
+
+export function stopRideLocationSharing(
+  id: string,
+): Promise<{ enabled: false }> {
+  return apiClient.delete(endpoints.rideOffers.locationSharing(id));
+}
+
+export function updateRideOfferLocation(
+  id: string,
+  latitude: number,
+  longitude: number,
+): Promise<RideLiveLocation> {
+  return apiClient.put<RideLiveLocation>(endpoints.rideOffers.location(id), {
+    latitude,
+    longitude,
+  });
+}
+
+export function getRideOfferLocation(
+  id: string,
+): Promise<RideLiveLocation | null> {
+  return apiClient.get<RideLiveLocation | null>(
+    endpoints.rideOffers.location(id),
+  );
+}
+
+export function listRideOfferBookings(id: string): Promise<Paginated<Booking>> {
+  return apiClient.get<Paginated<Booking>>(endpoints.rideOffers.bookings(id));
 }

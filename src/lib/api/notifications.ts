@@ -1,18 +1,17 @@
 import { apiClient } from './client';
 import { endpoints } from './endpoints';
+import type { Notification, Paginated } from './types';
 
-export async function listNotifications() {
-  try {
-    return apiClient.get(endpoints.notifications.list);
-  } catch {
-    return [];
-  }
+export function listNotifications() {
+  return apiClient.get<Paginated<Notification>>(endpoints.notifications.list);
 }
 
-export async function markNotificationRead(id: string) {
-  return apiClient.post(endpoints.notifications.markRead(id));
+export function markNotificationRead(id: string) {
+  return apiClient.post<{ updated: number }>(endpoints.notifications.markRead(id));
 }
 
-export async function markAllNotificationsRead() {
-  return apiClient.post(endpoints.notifications.markAllRead);
+export function markAllNotificationsRead() {
+  return apiClient.post<{ updated: number }>(
+    endpoints.notifications.markAllRead,
+  );
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { NewRidePage } from '@/features/rides/new-ride-page';
 import { lagosNow } from '@/lib/format';
-import { getRequest } from '@/lib/server/requests';
 import { firstParam, type SearchParams } from '@/lib/search-params';
 
 export const dynamic = 'force-dynamic';
@@ -13,8 +12,11 @@ export const metadata: Metadata = {
 
 export default async function Page({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const requestId = firstParam(params.request);
-  const request = requestId ? await getRequest(requestId) : undefined;
 
-  return <NewRidePage minDeparture={lagosNow()} request={request} />;
+  return (
+    <NewRidePage
+      minDeparture={lagosNow()}
+      requestId={firstParam(params.request)}
+    />
+  );
 }

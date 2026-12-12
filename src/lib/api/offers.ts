@@ -1,43 +1,18 @@
+/**
+ * Request offers live on `/request-offers/:offerId`.
+ *
+ * Listing, submitting and responding to an offer all happen under the parent
+ * ride request, so those helpers live in `route-requests.ts`. This module only
+ * covers the offer-scoped endpoints.
+ */
 import { apiClient } from './client';
+import { endpoints } from './endpoints';
+import type { RequestOffer } from './types';
 
-export type CreateOfferInput = {
-  routeRequestId: string;
-  tripId?: string;
-  fare: number;
-  pickupLocation: string;
-  availableSeats: number;
-  notes?: string;
-  expiresAt?: string;
-};
-
-export async function createOffer(input: CreateOfferInput) {
-  return apiClient.post(`/route-requests/${input.routeRequestId}/offers`, input);
+export function getRequestOffer(offerId: string): Promise<RequestOffer> {
+  return apiClient.get<RequestOffer>(endpoints.requestOffers.detail(offerId));
 }
 
-export async function getOffersForRequest(routeRequestId: string) {
-  try {
-    return apiClient.get(`/route-requests/${routeRequestId}/offers`);
-  } catch {
-    return [];
-  }
-}
-
-export async function getOffer(id: string) {
-  try {
-    return apiClient.get(`/offers/${id}`);
-  } catch {
-    return null;
-  }
-}
-
-export async function acceptOffer(offerId: string) {
-  return apiClient.post(`/offers/${offerId}/accept`);
-}
-
-export async function rejectOffer(offerId: string) {
-  return apiClient.post(`/offers/${offerId}/reject`);
-}
-
-export async function withdrawOffer(offerId: string) {
-  return apiClient.post(`/offers/${offerId}/withdraw`);
+export function withdrawRequestOffer(offerId: string): Promise<RequestOffer> {
+  return apiClient.post<RequestOffer>(endpoints.requestOffers.withdraw(offerId));
 }

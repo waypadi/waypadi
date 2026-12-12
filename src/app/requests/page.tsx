@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 
 export default async function Page({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
+  const view = firstParam(params.view) === 'mine' ? 'mine' : 'available';
 
   return (
     <RequestsPage
@@ -18,6 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       destination={firstParam(params.destination)}
       date={firstParam(params.date)}
       posted={firstParam(params.posted) === '1'}
+      view={view}
     />
   );
 }

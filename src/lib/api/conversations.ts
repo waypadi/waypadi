@@ -1,26 +1,42 @@
 import { apiClient } from './client';
 import { endpoints } from './endpoints';
+import type {
+  Conversation,
+  Message,
+  Paginated,
+} from './types';
 
-export async function createOrGetConversation(body: any) {
-  return apiClient.post(endpoints.conversations.createOrGet, body);
+export type CreateConversationInput = {
+  bookingId?: string;
+  requestOfferId?: string;
+};
+
+export type SendMessageInput = {
+  body?: string;
+  attachmentKey?: string;
+};
+
+export function createOrGetConversation(input: CreateConversationInput) {
+  return apiClient.post<Conversation>(endpoints.conversations.createOrGet, input);
 }
 
-export async function listConversations() {
-  try {
-    return apiClient.get(endpoints.conversations.list);
-  } catch {
-    return [];
-  }
+export function listConversations() {
+  return apiClient.get<Paginated<Conversation>>(endpoints.conversations.list);
 }
 
-export async function getMessages(conversationId: string) {
-  try {
-    return apiClient.get(endpoints.conversations.messages(conversationId));
-  } catch {
-    return [];
-  }
+export function getMessages(conversationId: string) {
+  return apiClient.get<Paginated<Message>>(
+    endpoints.conversations.messages(conversationId),
+  );
 }
 
-export async function sendMessage(conversationId: string, body: any) {
-  return apiClient.post(endpoints.conversations.sendMessage(conversationId), body);
+export function sendMessage(
+  conversationId: string,
+  input: SendMessageInput | string,
+) {
+  const body = typeof input === 'string' ? { body: input } : input;
+  return apiClient.post<Message>(
+    endpoints.conversations.sendMessage(conversationId),
+    body,
+  );
 }

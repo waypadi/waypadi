@@ -1,15 +1,7 @@
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { RideDetailPage } from '@/features/rides/ride-detail-page';
-import { getRide } from '@/lib/server/rides';
-import { firstParam, type SearchParams } from '@/lib/search-params';
+import { redirect } from 'next/navigation';
+import type { SearchParams } from '@/lib/search-params';
 
 export const dynamic = 'force-dynamic';
-
-export const metadata: Metadata = {
-  title: 'Trip details — WayPadi',
-  description: 'View trip details and availability.',
-};
 
 type TripPageProps = {
   params: Promise<{ id: string }>;
@@ -18,17 +10,15 @@ type TripPageProps = {
 
 export default async function Page({ params, searchParams }: TripPageProps) {
   const { id } = await params;
-  const ride = await getRide(id);
-
-  if (!ride) notFound();
-
   const query = await searchParams;
+  const search = new URLSearchParams();
 
-  return (
-    <RideDetailPage
-      ride={ride}
-      posted={firstParam(query.posted) === '1'}
-      booked={firstParam(query.booked) === '1'}
-    />
-  );
+  for (const key of ['posted', 'booked']) {
+    const value = query[key];
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first) search.set(key, first);
+  }
+
+  const suffix = search.toString();
+  redirect(`/rides/${id}${suffix ? `?${suffix}` : ''}`);
 }

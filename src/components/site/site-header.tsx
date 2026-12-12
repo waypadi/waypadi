@@ -1,135 +1,365 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import { Brand } from '@/components/ui/brand';
-import { ButtonLink } from '@/components/ui/button';
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { NotificationBell } from "@/components/notifications/notification-bell";
+import { AccountMenu } from "@/components/site/account-menu";
+import { Brand } from "@/components/ui/brand";
+import {
+  isDriver,
+  userDisplayName,
+  userInitials,
+} from "@/lib/api/schemas/auth";
 
 const links = [
-  { href: '/rides', label: 'Find a ride' },
-  { href: '/requests', label: 'Requests' },
-  { href: '/#how', label: 'How it works' },
+  { href: "/rides", label: "Find a ride" },
+  { href: "/requests", label: "Requests" },
+  { href: "/#how", label: "How it works" },
 ];
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, loading, signOut } = useAuth();
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
+  async function handleMobileSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+      setMenuOpen(false);
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      // The account menu shows detailed errors; keep the drawer open on failure.
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <>
-      <header className="relative mx-auto flex h-[82px] max-w-[1440px] items-center gap-16 border-b border-[rgba(91,63,33,0.07)] px-[7.1%] max-[1100px]:gap-[35px] max-[1100px]:px-[5%] max-[760px]:h-[68px] max-[760px]:justify-between max-[760px]:gap-0 max-[760px]:px-[22px]">
-        <Brand />
-        <button
-          className="hidden border-0 bg-transparent p-[10px] max-[760px]:flex max-[760px]:flex-col max-[760px]:gap-[5px]"
-          type="button"
-          aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span className="h-0.5 w-[19px] rounded-[2px] bg-[#473321]" />
-          <span className="h-0.5 w-[19px] rounded-[2px] bg-[#473321]" />
-        </button>
-        <nav
-          className="mx-auto flex items-center gap-[34px] text-xs font-semibold text-[#594a3a] max-[1100px]:gap-[21px] max-[760px]:hidden"
-          aria-label="Main navigation"
-        >
-          {links.map(({ href, label }) => {
-            const isActive = !href.startsWith('/#') && pathname === href;
-
-            return (
-              <Link
-                className={`transition-colors hover:text-orange ${isActive ? 'text-orange' : ''}`}
-                key={href}
-                href={href}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="flex items-center gap-3 text-xs font-bold max-[760px]:gap-[10px] max-[760px]:text-[11px]">
-          <Link
-            className="hidden sm:inline-flex items-center justify-center rounded-[11px] px-3 py-1.5 text-[#594a3a] transition-colors hover:text-orange"
-            href="/login"
+      <header className="sticky top-0 z-40 w-full border-b border-[#e9dfd0]/80 bg-[#fffdf8]/90 shadow-[0_6px_24px_rgba(74,49,22,0.035)] backdrop-blur-xl">
+        <div className="mx-auto flex h-[76px] max-w-[1360px] items-center gap-6 px-8 max-[1100px]:gap-4 max-[1100px]:px-6 max-[760px]:h-[66px] max-[760px]:gap-0 max-[760px]:px-4">
+          <Brand />
+          <nav
+            className="mx-auto flex items-center gap-1 rounded-full border border-[#eee5d8] bg-[#f8f3eb] p-1 text-[12px] font-semibold max-[760px]:hidden"
+            aria-label="Main navigation"
           >
-            Log in
-          </Link>
-          <Link
-            className="hidden sm:inline-flex items-center justify-center rounded-[11px] px-3 py-1.5 text-[#594a3a] transition-colors hover:text-orange"
-            href="/register"
-          >
-            Sign up
-          </Link>
-          <ButtonLink
-            className="max-[760px]:min-h-9 max-[760px]:gap-[7px] max-[760px]:rounded-[11px] max-[760px]:px-3"
-            href="/rides/new"
-            variant="small"
-          >
-            Offer a seat <span aria-hidden="true">→</span>
-          </ButtonLink>
-        </div>
-      </header>
-
-      {/* Mobile side navigation */}
-      <div
-        className={`fixed inset-0 z-50 lg:hidden ${menuOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
-        aria-hidden={!menuOpen}
-      >
-        <div
-          className={`absolute inset-0 bg-black/40 transition-opacity duration-300 ${menuOpen ? 'opacity-100' : 'opacity-0'}`}
-          onClick={() => setMenuOpen(false)}
-        />
-        <aside
-          className={`absolute right-0 top-0 h-full w-[280px] max-w-[85vw] bg-[#fffaf3] shadow-[-20px_0_60px_rgba(72,48,20,0.15)] transition-transform duration-300 ${menuOpen ? 'translate-x-0' : 'translate-x-full'}`}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="flex items-center justify-between border-b border-[rgba(91,63,33,0.08)] px-5 py-4">
-            <span className="text-sm font-bold text-[#2d1f12]">Menu</span>
-            <button
-              className="border-0 bg-transparent p-2 text-[#594a3a]"
-              type="button"
-              aria-label="Close navigation"
-              onClick={() => setMenuOpen(false)}
-            >
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M13.5 4.5L4.5 13.5M4.5 4.5L13.5 13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </div>
-          <nav className="flex flex-col px-3 py-2" aria-label="Mobile navigation">
             {links.map(({ href, label }) => {
-              const isActive = !href.startsWith('/#') && pathname === href;
+              const isActive =
+                href === "/rides"
+                  ? pathname.startsWith("/rides")
+                  : href === "/requests"
+                    ? pathname.startsWith("/requests")
+                    : false;
+
               return (
                 <Link
-                  className={`rounded-[10px] px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-[#fbf1df] hover:text-orange ${isActive ? 'bg-[#fbf1df] text-orange' : 'text-[#594a3a]'}`}
+                  className={`rounded-full px-4 py-2 transition-colors max-[1100px]:px-3 ${isActive ? "bg-white text-orange shadow-sm" : "text-[#685744] hover:bg-white/75 hover:text-[#352417]"}`}
                   key={href}
                   href={href}
-                  onClick={() => setMenuOpen(false)}
-                  aria-current={isActive ? 'page' : undefined}
+                  aria-current={isActive ? "page" : undefined}
                 >
                   {label}
                 </Link>
               );
             })}
           </nav>
-          <div className="mt-2 border-t border-[rgba(91,63,33,0.08)] px-3 py-2">
+          <div className="flex flex-none items-center gap-2.5 text-xs font-bold max-[1100px]:gap-2 max-[760px]:ml-auto max-[760px]:gap-2">
+            {loading ? (
+              <span
+                className="hidden h-9 w-9 animate-pulse rounded-full bg-[#f0e6d8] min-[761px]:block"
+                aria-hidden="true"
+              />
+            ) : user ? (
+              <>
+                <div className="hidden min-[761px]:block">
+                  <NotificationBell />
+                </div>
+                <div className="hidden min-[761px]:block">
+                  <AccountMenu />
+                </div>
+              </>
+            ) : (
+              <>
+                <Link
+                  className="hidden rounded-full px-3 py-2 text-[12px] font-semibold text-[#685744] transition-colors hover:bg-[#f8f3eb] hover:text-[#352417] min-[761px]:inline-flex"
+                  href="/login"
+                >
+                  Log in
+                </Link>
+                <Link
+                  className="hidden rounded-full border border-[#e8ddcd] bg-white/70 px-3.5 py-2 text-[12px] font-semibold text-[#594a3a] transition-colors hover:border-[#d8c6ad] hover:bg-white min-[761px]:inline-flex"
+                  href="/register"
+                >
+                  Sign up
+                </Link>
+              </>
+            )}
             <Link
-              className="block rounded-[10px] px-3 py-2.5 text-sm font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange"
-              href="/login"
-              onClick={() => setMenuOpen(false)}
+              className="hidden min-h-10 items-center justify-center whitespace-nowrap rounded-full border border-[#e8ddcd] bg-white/70 px-4 text-[12px] font-semibold text-[#594a3a] transition-colors hover:border-[#d8c6ad] hover:bg-white min-[1100px]:inline-flex"
+              href="/requests/new"
             >
-              Log in
+              Request a ride
             </Link>
             <Link
-              className="block rounded-[10px] px-3 py-2.5 text-sm font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange"
-              href="/register"
+              className="hidden min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#f5b52e] px-4 text-[12px] font-bold text-[#352417] shadow-[0_5px_14px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_8px_18px_rgba(219,144,18,0.22)] min-[761px]:inline-flex"
+              href="/rides/new"
+            >
+              Offer a seat <span aria-hidden="true">→</span>
+            </Link>
+            <Link
+              className="hidden min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#f5b52e] px-3 text-[11px] font-bold text-[#352417] shadow-[0_5px_14px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_8px_18px_rgba(219,144,18,0.22)] max-[760px]:inline-flex"
+              href="/requests/new"
+            >
+              <span className="max-[380px]:hidden">Request a ride</span>
+              <span className="hidden max-[380px]:inline">Request</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          <button
+            className="ml-2 hidden h-10 w-10 flex-none place-items-center rounded-full border border-[#e8ddcd] bg-white/80 text-[#473321] shadow-sm transition-colors hover:bg-white max-[760px]:grid"
+            type="button"
+            aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                className={`origin-center transition-transform ${menuOpen ? "translate-y-[6px] rotate-45" : ""}`}
+                d="M4 6h16"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              <path
+                className={`transition-opacity ${menuOpen ? "opacity-0" : ""}`}
+                d="M4 12h16"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              <path
+                className={`origin-center transition-transform ${menuOpen ? "-translate-y-[6px] -rotate-45" : ""}`}
+                d="M4 18h16"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile side navigation */}
+      <div
+        className={`fixed inset-0 z-50 hidden max-[760px]:block ${menuOpen ? "pointer-events-auto" : "pointer-events-none"}`}
+        aria-hidden={!menuOpen}
+        inert={!menuOpen}
+      >
+        <button
+          className={`absolute inset-0 border-0 bg-[#21180f]/35 backdrop-blur-[2px] transition-opacity duration-300 ${menuOpen ? "opacity-100" : "opacity-0"}`}
+          type="button"
+          aria-label="Close navigation"
+          onClick={() => setMenuOpen(false)}
+        />
+        <aside
+          id="mobile-navigation"
+          className={`absolute right-0 top-0 h-full w-[320px] max-w-[88vw] overflow-y-auto rounded-l-[28px] border-l border-white/60 bg-[#fffdf8] shadow-[-24px_0_70px_rgba(48,33,17,0.18)] transition-transform duration-300 ${menuOpen ? "translate-x-0" : "translate-x-full"}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
+          <div className="flex items-center justify-between border-b border-[#eee5d8] px-5 py-4">
+            <Brand compact />
+            <button
+              className="grid h-9 w-9 place-items-center rounded-full border border-[#e8ddcd] bg-white text-[#594a3a] transition-colors hover:bg-[#f8f3eb]"
+              type="button"
+              aria-label="Close navigation"
               onClick={() => setMenuOpen(false)}
             >
-              Sign up
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 18 18"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M13.5 4.5L4.5 13.5M4.5 4.5L13.5 13.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+          <nav
+            className="flex flex-col gap-1 px-4 py-4"
+            aria-label="Mobile navigation"
+          >
+            {links.map(({ href, label }) => {
+              const isActive = !href.startsWith("/#") && pathname === href;
+              return (
+                <Link
+                  className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 text-[13px] font-semibold transition-colors hover:bg-[#f8f3eb] hover:text-orange ${isActive ? "bg-[#fbf1df] text-orange" : "text-[#594a3a]"}`}
+                  key={href}
+                  href={href}
+                  onClick={() => setMenuOpen(false)}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  {label}
+                  <span className="text-[#b19b7c]" aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mx-4 border-t border-[#eee5d8] pt-4">
+            <Link
+              className="flex min-h-11 items-center justify-between rounded-xl bg-[#352417] px-3.5 text-[13px] font-bold text-white shadow-[0_8px_18px_rgba(53,36,23,0.15)] transition-colors hover:bg-[#4b3422]"
+              href="/rides/new"
+              onClick={() => setMenuOpen(false)}
+            >
+              Offer a seat <span aria-hidden="true">→</span>
             </Link>
+          </div>
+          <div className="mt-4 border-t border-[#eee5d8] px-4 py-3">
+            {user ? (
+              <>
+                <div className="flex items-center gap-2.5 rounded-2xl bg-[#f8f3eb] px-3 py-3">
+                  <span
+                    className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[#f6c453] text-[11px] font-extrabold text-[#3a2716]"
+                    aria-hidden="true"
+                  >
+                    {userInitials(user)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="m-0 truncate text-[12px] font-bold text-[#3b2a1c]">
+                      {userDisplayName(user)}
+                    </p>
+                    <p className="m-0 truncate text-[10px] text-[#9a8b79]">
+                      {user.email || user.phone}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  className="mt-2 block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
+                  href="/profile"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Profile &amp; settings
+                </Link>
+                <Link
+                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
+                  href="/bookings"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  My bookings
+                </Link>
+                <Link
+                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
+                  href="/messages"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Messages
+                </Link>
+                <Link
+                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
+                  href="/notifications"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Notifications
+                </Link>
+                <Link
+                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
+                  href="/payments/history"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Payments
+                </Link>
+                <Link
+                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
+                  href="/safety"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Safety centre
+                </Link>
+                <Link
+                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
+                  href="/requests?view=mine"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  My requests
+                </Link>
+                <Link
+                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
+                  href="/driver"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {isDriver(user) ? "Driver hub" : "Become a driver"}
+                </Link>
+                {user.roles.includes("admin") ? (
+                  <Link
+                    className="block rounded-xl px-3.5 py-2.5 text-[13px] font-bold text-[#8a5a1c] transition-colors hover:bg-[#fff7e9] hover:text-orange"
+                    href="/admin"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Operator console
+                  </Link>
+                ) : null}
+                <button
+                  className="w-full rounded-xl border-0 bg-transparent px-3.5 py-2.5 text-left text-[13px] font-bold text-[#8a5a1c] transition-colors hover:bg-[#fff7e9] disabled:opacity-60"
+                  type="button"
+                  onClick={handleMobileSignOut}
+                  disabled={signingOut}
+                >
+                  {signingOut ? "Logging out…" : "Log out"}
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
+                  href="/login"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Log in
+                </Link>
+                <Link
+                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
+                  href="/register"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Sign up
+                </Link>
+              </>
+            )}
           </div>
         </aside>
       </div>
