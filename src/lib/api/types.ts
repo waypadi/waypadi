@@ -11,9 +11,9 @@ export type Paginated<T> = {
   nextCursor: string | null;
 };
 
-export type ApiRole = 'passenger' | 'driver' | 'support' | 'admin';
+export type ApiRole = "passenger" | "driver" | "support" | "admin";
 
-export type UserStatus = 'active' | 'suspended' | 'deactivated' | 'deleted';
+export type UserStatus = "active" | "suspended" | "deactivated" | "deleted";
 
 export type PublicUser = {
   id: string;
@@ -31,16 +31,16 @@ export type PublicUser = {
 };
 
 export type RideOfferStatus =
-  'DRAFT' | 'PUBLISHED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
+  "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "EXPIRED";
 
 export type GeoPoint = {
-  type: 'Point';
+  type: "Point";
   /** `[longitude, latitude]` */
   coordinates: [number, number];
 };
 
 export type GeoLineString = {
-  type: 'LineString';
+  type: "LineString";
   coordinates: [number, number][];
 };
 
@@ -86,7 +86,7 @@ export type RideOffer = {
   seatsAvailable: number;
   farePerSeatKobo: number;
   currency: string;
-  bookingPolicy: 'APPROVAL' | 'INSTANT';
+  bookingPolicy: "APPROVAL" | "INSTANT";
   status: RideOfferStatus;
   notes: string | null;
   version: number;
@@ -110,13 +110,13 @@ export type RideOfferSearchResult = {
   currency: string;
   driver: {
     profile: Pick<
-      NonNullable<RideOfferDriver['profile']>,
-      'firstName' | 'lastName' | 'ratingAvg' | 'ratingCount'
+      NonNullable<RideOfferDriver["profile"]>,
+      "firstName" | "lastName" | "ratingAvg" | "ratingCount"
     > | null;
   } | null;
   vehicle: Pick<
     RideOfferVehicle,
-    'make' | 'model' | 'year' | 'color' | 'seatCapacity'
+    "make" | "model" | "year" | "color" | "seatCapacity"
   > | null;
 };
 
@@ -125,7 +125,7 @@ export type RideLiveLocation = {
   updatedAt: string;
 };
 
-export type RideRequestStatus = 'OPEN' | 'MATCHED' | 'CANCELLED' | 'EXPIRED';
+export type RideRequestStatus = "OPEN" | "MATCHED" | "CANCELLED" | "EXPIRED";
 
 export type RideRequest = {
   id: string;
@@ -151,7 +151,7 @@ export type RideRequest = {
 };
 
 export type RequestOfferStatus =
-  'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN' | 'EXPIRED';
+  "PENDING" | "ACCEPTED" | "DECLINED" | "WITHDRAWN" | "EXPIRED";
 
 export type RequestOffer = {
   id: string;
@@ -200,24 +200,24 @@ export type Place = {
 };
 
 export type BookingStatus =
-  | 'PENDING_DRIVER_APPROVAL'
-  | 'PENDING_PAYMENT'
-  | 'CONFIRMED'
-  | 'IN_PROGRESS'
-  | 'COMPLETED'
-  | 'CANCELLED'
-  | 'EXPIRED'
-  | 'DECLINED'
-  | 'NO_SHOW';
+  | "PENDING_DRIVER_APPROVAL"
+  | "PENDING_PAYMENT"
+  | "CONFIRMED"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "EXPIRED"
+  | "DECLINED"
+  | "NO_SHOW";
 
 export type BookingPaymentStatus =
-  | 'NOT_REQUIRED'
-  | 'UNPAID'
-  | 'PENDING'
-  | 'PAID'
-  | 'FAILED'
-  | 'REFUNDED'
-  | 'PARTIALLY_REFUNDED';
+  | "NOT_REQUIRED"
+  | "UNPAID"
+  | "PENDING"
+  | "PAID"
+  | "FAILED"
+  | "REFUNDED"
+  | "PARTIALLY_REFUNDED";
 
 export type Booking = {
   id: string;
@@ -225,7 +225,7 @@ export type Booking = {
   rideOfferId: string;
   passengerId: string;
   requestOfferId: string | null;
-  bookingType: 'DIRECT' | 'REQUEST_OFFER';
+  bookingType: "DIRECT" | "REQUEST_OFFER";
   status: BookingStatus;
   seats: number;
   farePerSeatKobo: number;
@@ -234,9 +234,9 @@ export type Booking = {
   totalKobo: number;
   currency: string;
   fareSnapshot: unknown;
-  paymentMethod: 'ONLINE' | 'CASH' | 'NONE';
+  paymentMethod: "ONLINE" | "CASH" | "NONE";
   paymentStatus: BookingPaymentStatus;
-  approvalStatus: 'NOT_REQUIRED' | 'PENDING' | 'APPROVED' | 'DECLINED';
+  approvalStatus: "NOT_REQUIRED" | "PENDING" | "APPROVED" | "DECLINED";
   pickupLabel: string;
   pickupAddress: string;
   dropoffLabel: string;
@@ -244,7 +244,7 @@ export type Booking = {
   holdExpiresAt: string | null;
   confirmedAt: string | null;
   cancelledAt: string | null;
-  cancelledBy: 'PASSENGER' | 'DRIVER' | 'SYSTEM' | 'ADMIN' | null;
+  cancelledBy: "PASSENGER" | "DRIVER" | "SYSTEM" | "ADMIN" | null;
   cancellationReason: string | null;
   completedAt: string | null;
   createdAt: string;
@@ -330,7 +330,7 @@ export type Review = {
   bookingId: string;
   reviewerId: string;
   revieweeId: string;
-  reviewerRole: 'passenger' | 'driver';
+  reviewerRole: "passenger" | "driver";
   rating: number;
   comment: string | null;
   status: string;
@@ -403,8 +403,8 @@ export type AdminMetrics = {
   pendingPayouts: number;
 };
 
-export type AdminUserRole = 'passenger' | 'driver' | 'support' | 'admin';
-export type AdminAccountStatus = 'active' | 'suspended' | 'deactivated';
+export type AdminUserRole = "passenger" | "driver" | "support" | "admin";
+export type AdminAccountStatus = "active" | "suspended" | "deactivated";
 
 export type AdminUserSummary = {
   id: string;
@@ -412,7 +412,7 @@ export type AdminUserSummary = {
   phoneVerifiedAt: string | null;
   email: string | null;
   emailVerifiedAt: string | null;
-  status: AdminAccountStatus | 'deleted';
+  status: AdminAccountStatus | "deleted";
   roles: AdminUserRole[];
   profile: {
     firstName: string | null;
@@ -476,16 +476,16 @@ export type RegistrationPolicy = {
 };
 
 export type AdminConfigValueType =
-  | 'string'
-  | 'secret'
-  | 'url'
-  | 'integer'
-  | 'decimal'
-  | 'boolean'
-  | 'enum'
-  | 'string_list';
+  | "string"
+  | "secret"
+  | "url"
+  | "integer"
+  | "decimal"
+  | "boolean"
+  | "enum"
+  | "string_list";
 
-export type AdminConfigSource = 'database' | 'environment' | 'default';
+export type AdminConfigSource = "database" | "environment" | "default";
 
 export type AdminConfigSetting = {
   key: string;
@@ -536,6 +536,7 @@ export type AuditLog = {
   action: string;
   entityType: string;
   entityId: string | null;
+  entityKey: string | null;
   before: unknown;
   after: unknown;
   ip: string | null;
@@ -545,14 +546,14 @@ export type AuditLog = {
 };
 
 export type DriverDocumentType =
-  | 'drivers_license'
-  | 'nin'
-  | 'proof_of_address'
-  | 'guarantor'
-  | 'vehicle_registration'
-  | 'insurance'
-  | 'roadworthiness'
-  | 'vehicle_photo';
+  | "drivers_license"
+  | "nin"
+  | "proof_of_address"
+  | "guarantor"
+  | "vehicle_registration"
+  | "insurance"
+  | "roadworthiness"
+  | "vehicle_photo";
 
 export type DriverDocument = {
   id: string;
@@ -560,7 +561,7 @@ export type DriverDocument = {
   type: DriverDocumentType;
   mimeType: string;
   sizeBytes: number;
-  status: 'pending' | 'approved' | 'rejected' | 'expired' | string;
+  status: "pending" | "approved" | "rejected" | "expired" | string;
   expiresAt: string | null;
   reviewedAt: string | null;
   rejectionReason: string | null;
@@ -568,7 +569,7 @@ export type DriverDocument = {
   updatedAt: string;
 };
 
-export type VehicleStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+export type VehicleStatus = "pending" | "approved" | "rejected" | "suspended";
 
 export type Vehicle = {
   id: string;
@@ -644,7 +645,7 @@ export type VerificationEvent = {
 export type UploadUrl = {
   uploadUrl: string;
   fileKey: string;
-  method: 'PUT';
+  method: "PUT";
   headers: Record<string, string>;
   expiresAt: string;
   maxBytes: number;

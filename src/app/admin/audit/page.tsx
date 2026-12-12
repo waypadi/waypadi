@@ -1,22 +1,23 @@
-'use client';
+"use client";
 
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from "react";
 import {
   ErrorText,
   TableWrap,
   tableClass,
   tdClass,
   thClass,
-} from '@/components/admin/admin-ui';
-import { searchAudit } from '@/lib/api/admin';
-import { describeApiError } from '@/lib/api/errors';
-import type { AuditLog } from '@/lib/api/types';
-import { formatDateTime } from '@/lib/format';
+} from "@/components/admin/admin-ui";
+import { searchAudit } from "@/lib/api/admin";
+import { describeApiError } from "@/lib/api/errors";
+import type { AuditLog } from "@/lib/api/types";
+import { formatDateTime } from "@/lib/format";
 
 type Draft = {
   action: string;
   entityType: string;
   entityId: string;
+  entityKey: string;
   actorId: string;
   from: string;
   to: string;
@@ -24,13 +25,14 @@ type Draft = {
 };
 
 const EMPTY: Draft = {
-  action: '',
-  entityType: '',
-  entityId: '',
-  actorId: '',
-  from: '',
-  to: '',
-  limit: '50',
+  action: "",
+  entityType: "",
+  entityId: "",
+  entityKey: "",
+  actorId: "",
+  from: "",
+  to: "",
+  limit: "50",
 };
 
 function toIso(value: string): string | undefined {
@@ -65,6 +67,7 @@ export default function AdminAuditPage() {
         action: filters.action || undefined,
         entityType: filters.entityType || undefined,
         entityId: filters.entityId || undefined,
+        entityKey: filters.entityKey || undefined,
         actorId: filters.actorId || undefined,
         from: toIso(filters.from),
         to: toIso(filters.to),
@@ -73,7 +76,7 @@ export default function AdminAuditPage() {
       setItems(page.items);
       setError(null);
     } catch (cause) {
-      setError(describeApiError(cause, 'Could not load the audit log.'));
+      setError(describeApiError(cause, "Could not load the audit log."));
     } finally {
       setLoading(false);
     }
@@ -148,6 +151,19 @@ export default function AdminAuditPage() {
         </label>
         <label className="min-w-0">
           <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[1.2px] text-[#958777]">
+            Entity key
+          </span>
+          <input
+            className="w-full rounded-lg border border-[#ece3d7] bg-white px-3 py-2 text-[12px] font-semibold outline-none focus:border-[#e6a12b]"
+            value={draft.entityKey}
+            onChange={(event) =>
+              setDraft((value) => ({ ...value, entityKey: event.target.value }))
+            }
+            placeholder="commission"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[1.2px] text-[#958777]">
             Actor ID
           </span>
           <input
@@ -195,7 +211,7 @@ export default function AdminAuditPage() {
               setDraft((value) => ({ ...value, limit: event.target.value }))
             }
           >
-            {['25', '50', '100'].map((option) => (
+            {["25", "50", "100"].map((option) => (
               <option key={option} value={option}>
                 {option} entries
               </option>
@@ -255,9 +271,9 @@ export default function AdminAuditPage() {
                       <span className="block text-[11px] font-semibold">
                         {log.entityType}
                       </span>
-                      {log.entityId ? (
+                      {(log.entityId ?? log.entityKey) ? (
                         <span className="block font-mono text-[10px] text-[#958777]">
-                          {log.entityId}
+                          {log.entityId ?? log.entityKey}
                         </span>
                       ) : null}
                     </td>
@@ -281,7 +297,7 @@ export default function AdminAuditPage() {
                         type="button"
                         onClick={() => setExpanded(open ? null : log.id)}
                       >
-                        {open ? 'Hide' : 'Details'}
+                        {open ? "Hide" : "Details"}
                       </button>
                     </td>
                   </tr>
@@ -303,8 +319,10 @@ export default function AdminAuditPage() {
                           </div>
                         </div>
                         <p className="mb-1 mt-2 text-[10px] text-[#958777]">
-                          {log.requestId ? `Request ${log.requestId}` : 'No request ID'}
-                          {log.ip ? ` · ${log.ip}` : ''}
+                          {log.requestId
+                            ? `Request ${log.requestId}`
+                            : "No request ID"}
+                          {log.ip ? ` · ${log.ip}` : ""}
                         </p>
                       </td>
                     </tr>
@@ -327,8 +345,8 @@ export default function AdminAuditPage() {
 
       <p className="mt-3 text-[11px] text-[#958777]">
         {loading
-          ? 'Loading…'
-          : `${items.length} entr${items.length === 1 ? 'y' : 'ies'} shown`}
+          ? "Loading…"
+          : `${items.length} entr${items.length === 1 ? "y" : "ies"} shown`}
       </p>
     </div>
   );

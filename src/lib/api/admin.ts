@@ -1,6 +1,6 @@
-import { apiClient } from './client';
-import { endpoints } from './endpoints';
-import type { User } from './schemas/auth';
+import { apiClient } from "./client";
+import { endpoints } from "./endpoints";
+import type { User } from "./schemas/auth";
 import type {
   AdminAccountStatus,
   AdminConfigSettings,
@@ -27,16 +27,16 @@ import type {
   UpdateGeneralSettingsInput,
   Vehicle,
   VerificationEvent,
-} from './types';
+} from "./types";
 
 type DriverListQuery = {
-  status?: 'not_started' | 'pending' | 'approved' | 'rejected' | 'suspended';
+  status?: "not_started" | "pending" | "approved" | "rejected" | "suspended";
   cursor?: string;
   limit?: number;
 };
 
 type VehicleListQuery = {
-  status?: 'pending' | 'approved' | 'rejected' | 'suspended';
+  status?: "pending" | "approved" | "rejected" | "suspended";
   cursor?: string;
   limit?: number;
 };
@@ -44,6 +44,7 @@ type VehicleListQuery = {
 type AuditQuery = {
   entityType?: string;
   entityId?: string;
+  entityKey?: string;
   actorId?: string;
   action?: string;
   from?: string;
@@ -62,10 +63,10 @@ type UserListQuery = {
 function queryString(params: Record<string, string | number | undefined>) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') query.set(key, String(value));
+    if (value !== undefined && value !== "") query.set(key, String(value));
   }
   const serialised = query.toString();
-  return serialised ? `?${serialised}` : '';
+  return serialised ? `?${serialised}` : "";
 }
 
 export type AdminDriverDetail = DriverProfile & {
@@ -132,7 +133,7 @@ export function reviewDriverDocument(
   driverId: string,
   documentId: string,
   input: {
-    status: 'approved' | 'rejected';
+    status: "approved" | "rejected";
     expiresAt?: string;
     reason?: string;
   },
@@ -233,7 +234,7 @@ export function manualOverride(input: ManualOverrideInput) {
 
 export function updateUserStatus(
   userId: string,
-  status: 'active' | 'suspended' | 'deactivated',
+  status: "active" | "suspended" | "deactivated",
 ) {
   return apiClient.patch<User>(endpoints.admin.updateUserStatus(userId), {
     status,
