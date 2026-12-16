@@ -17,6 +17,13 @@ type BookingFormProps = {
   onBooked?: (booking: Booking) => void;
 };
 
+function coordsMatch(a: GeoPoint, b: GeoPoint): boolean {
+  return (
+    a.coordinates[0] === b.coordinates[0] &&
+    a.coordinates[1] === b.coordinates[1]
+  );
+}
+
 export function BookingForm({
   ride,
   pickup,
@@ -33,6 +40,9 @@ export function BookingForm({
   const isFull = seatsAvailable === 0;
   const isOwnRide = user?.id === ride.driverId;
   const maxSeats = Math.min(seatsAvailable, 8);
+
+  const hasCustomPickup = pickup !== undefined && !coordsMatch(pickup, ride.origin);
+  const hasCustomDropoff = dropoff !== undefined && !coordsMatch(dropoff, ride.destination);
 
   if (booking) {
     return (
@@ -159,10 +169,20 @@ export function BookingForm({
         <span>
           <strong className="font-semibold text-[#4b3826]">Pickup</strong>{" "}
           {ride.originLabel}
+          {hasCustomPickup ? (
+            <span className="ml-1.5 inline-flex items-center rounded-md bg-[#eef7f1] px-1.5 py-0.5 text-[9px] font-bold text-[#1f5b3e]">
+              Custom stop (your selected pin)
+            </span>
+          ) : null}
         </span>
         <span>
           <strong className="font-semibold text-[#4b3826]">Drop-off</strong>{" "}
           {ride.destinationLabel}
+          {hasCustomDropoff ? (
+            <span className="ml-1.5 inline-flex items-center rounded-md bg-[#eef7f1] px-1.5 py-0.5 text-[9px] font-bold text-[#1f5b3e]">
+              Custom stop (your selected pin)
+            </span>
+          ) : null}
         </span>
       </div>
 

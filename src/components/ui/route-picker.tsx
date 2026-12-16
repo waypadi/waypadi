@@ -21,17 +21,23 @@ export function RoutePicker({
   height = 320,
 }: RoutePickerProps) {
   const [target, setTarget] = useState<"origin" | "destination">("origin");
+  const [pinHint, setPinHint] = useState(false);
 
   function handlePick(point: GeoPoint) {
     const current = target === "origin" ? origin : destination;
+    // The map pin is a refinement tool only — it needs an autocomplete-selected
+    // place to inherit a valid serviceAreaId from. Without one, show a hint.
+    if (!current) {
+      setPinHint(true);
+      return;
+    }
+    setPinHint(false);
     onChange(target, {
       id: `map-pin-${point.coordinates.join(",")}`,
-      serviceAreaId: current?.serviceAreaId ?? "",
-      name:
-        current?.name ||
-        (target === "origin" ? "Pinned origin" : "Pinned destination"),
-      address: current?.address || "Selected on map",
-      landmark: current?.landmark ?? null,
+      serviceAreaId: current.serviceAreaId,
+      name: current.name,
+      address: current.address || "Selected on map",
+      landmark: current.landmark ?? null,
       location: point,
       source: "map_pin",
       distanceM: 0,
@@ -43,28 +49,34 @@ export function RoutePicker({
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={() => setTarget("origin")}
+          onClick={() => { setTarget("origin"); setPinHint(false); }}
           className={`rounded-lg px-3 py-2 text-[11px] font-semibold transition-[background-color,color,border-color] duration-150 ${target === "origin"
-              ? "bg-amber text-[#322112]"
-              : "border border-[#e7dbc8] bg-white text-[#5d4c39]"
+            ? "bg-amber text-[#322112]"
+            : "border border-[#e7dbc8] bg-white text-[#5d4c39]"
             }`}
         >
           Pin origin
         </button>
         <button
           type="button"
-          onClick={() => setTarget("destination")}
+          onClick={() => { setTarget("destination"); setPinHint(false); }}
           className={`rounded-lg px-3 py-2 text-[11px] font-semibold transition-[background-color,color,border-color] duration-150 ${target === "destination"
-              ? "bg-amber text-[#322112]"
-              : "border border-[#e7dbc8] bg-white text-[#5d4c39]"
+            ? "bg-amber text-[#322112]"
+            : "border border-[#e7dbc8] bg-white text-[#5d4c39]"
             }`}
         >
           Pin destination
         </button>
         <span className="self-center text-[11px] text-[#857767]">
-          Click the map to confirm the exact pickup/drop-off spot.
+          Click the map to fine-tune the exact spot.
         </span>
       </div>
+      {pinHint ? (
+        <p className="m-0 rounded-xl border border-[#f1e8db] bg-[#fbf7ef] px-3 py-2 text-[11px] text-[#786b5d]">
+          Select a location from the search box first, then fine-tune with the
+          pin.
+        </p>
+      ) : null}
       <MapView
         title={title}
         origin={origin?.location ?? null}

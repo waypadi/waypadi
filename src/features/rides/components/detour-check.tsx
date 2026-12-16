@@ -8,7 +8,7 @@ import type { DetourEvaluation, GeoPoint, RideOffer } from "@/lib/api/types";
 
 type DetourCheckProps = {
   ride: RideOffer;
-  onPinsChange?: (pickup: GeoPoint, dropoff: GeoPoint) => void;
+  onDetourAccepted?: (pickup: GeoPoint, dropoff: GeoPoint) => void;
 };
 
 function minutes(seconds: number): string {
@@ -16,18 +16,25 @@ function minutes(seconds: number): string {
   return `${Math.round(seconds / 60)} min`;
 }
 
-export function DetourCheck({ ride, onPinsChange }: DetourCheckProps) {
+export function DetourCheck({ ride, onDetourAccepted }: DetourCheckProps) {
   const [target, setTarget] = useState<"pickup" | "dropoff">("pickup");
   const [pickup, setPickup] = useState<GeoPoint>(ride.origin);
   const [dropoff, setDropoff] = useState<GeoPoint>(ride.destination);
   const [result, setResult] = useState<DetourEvaluation | null>(null);
+  const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  function clearAccepted() {
+    setAccepted(false);
+    setResult(null);
+  }
 
   async function check() {
     setBusy(true);
     setError(null);
     setResult(null);
+    setAccepted(false);
     try {
       const evaluation = await evaluateRideDetour(ride.id, {
         pickupLat: pickup.coordinates[1],
@@ -36,6 +43,10 @@ export function DetourCheck({ ride, onPinsChange }: DetourCheckProps) {
         dropoffLng: dropoff.coordinates[0],
       });
       setResult(evaluation);
+      if (evaluation.accepted) {
+        setAccepted(true);
+        onDetourAccepted?.(pickup, dropoff);
+      }
     } catch (cause) {
       setError(
         describeApiError(
@@ -69,22 +80,20 @@ export function DetourCheck({ ride, onPinsChange }: DetourCheckProps) {
         <button
           type="button"
           onClick={() => setTarget("pickup")}
-          className={`rounded-lg px-3 py-2 text-[11px] font-semibold ${
-            target === "pickup"
+          className={`rounded-lg px-3 py-2 text-[11px] font-semibold ${target === "pickup"
               ? "bg-amber text-[#322112]"
               : "border border-[#e7dbc8] bg-white text-[#5d4c39]"
-          }`}
+            }`}
         >
           Set pickup pin
         </button>
         <button
           type="button"
           onClick={() => setTarget("dropoff")}
-          className={`rounded-lg px-3 py-2 text-[11px] font-semibold ${
-            target === "dropoff"
+          className={`rounded-lg px-3 py-2 text-[11px] font-semibold ${target === "dropoff"
               ? "bg-amber text-[#322112]"
               : "border border-[#e7dbc8] bg-white text-[#5d4c39]"
-          }`}
+            }`}
         >
           Set drop-off pin
         </button>
@@ -109,11 +118,11 @@ export function DetourCheck({ ride, onPinsChange }: DetourCheckProps) {
         onPick={(point) => {
           if (target === "pickup") {
             setPickup(point);
-            onPinsChange?.(point, dropoff);
           } else {
             setDropoff(point);
-            onPinsChange?.(pickup, point);
           }
+          // A new pin invalidates any previous accepted check
+          clearAccepted();
         }}
         height={300}
       />
@@ -127,17 +136,25 @@ export function DetourCheck({ ride, onPinsChange }: DetourCheckProps) {
         </p>
       ) : null}
 
-      {result ? (
-        <div
-          className={`rounded-xl border px-3 py-2 text-[11px] font-semibold ${
-            result.accepted
-              ? "border-[#cfe3d7] bg-[#eef7f1] text-[#1f5b3e]"
-              : "border-[#efd3c9] bg-[#fff4ef] text-[#a53b2e]"
-          }`}
+      {accepted ? (
+        <p
+          className="m-0 rounded-xl border border-[#cfe3d7] bg-[#eef7f1] px-3 py-2 text-[11px] font-semibold text-[#1f5b3e]"
+          role="status"
         >
-          {result.accepted
-            ? `Fits your route: about ${minutes(result.detourSeconds)} extra driving.`
-            : `Detour is ${minutes(result.detourSeconds)}, above the ${minutes(result.maxDetourSeconds)} limit.`}
+          ✓ Your stop fits this route — you can book below.
+        </p>
+      ) : result && !result.accepted ? (
+        <p
+          className="m-0 rounded-xl border border-[#efd3c9] bg-[#fff4ef] px-3 py-2 text-[11px] font-semibold text-[#a53b2e]"
+          role="alert"
+        >
+          Detour is {minutes(result.detourSeconds)}, above the{" "}
+          {minutes(result.maxDetourSeconds)} limit. Adjust your pins and check
+          again before booking.
+        </p>
+      ) : result?.accepted ? (
+        <div className="rounded-xl border border-[#cfe3d7] bg-[#eef7f1] px-3 py-2 text-[11px] font-semibold text-[#1f5b3e]">
+          Fits your route: about {minutes(result.detourSeconds)} extra driving.
         </div>
       ) : null}
     </div>

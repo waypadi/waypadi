@@ -276,8 +276,8 @@ export function BookingsPanel() {
       <div className="mb-5 flex w-fit gap-1 rounded-xl border border-[#f1e9dc] bg-[#fbf7ef] p-1 max-[760px]:w-full">
         <button
           className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[10px] font-bold transition-colors ${view === "passenger"
-              ? "bg-[#f9bd3f] text-[#392616] shadow-[0_2px_5px_rgba(99,61,12,0.1)]"
-              : "text-[#807364] hover:text-[#392616]"
+            ? "bg-[#f9bd3f] text-[#392616] shadow-[0_2px_5px_rgba(99,61,12,0.1)]"
+            : "text-[#807364] hover:text-[#392616]"
             }`}
           type="button"
           onClick={() => setView("passenger")}
@@ -290,8 +290,8 @@ export function BookingsPanel() {
         {showDriverTab ? (
           <button
             className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[10px] font-bold transition-colors ${view === "driver"
-                ? "bg-[#f9bd3f] text-[#392616] shadow-[0_2px_5px_rgba(99,61,12,0.1)]"
-                : "text-[#807364] hover:text-[#392616]"
+              ? "bg-[#f9bd3f] text-[#392616] shadow-[0_2px_5px_rgba(99,61,12,0.1)]"
+              : "text-[#807364] hover:text-[#392616]"
               }`}
             type="button"
             onClick={() => setView("driver")}
@@ -508,7 +508,7 @@ export function BookingsPanel() {
                   {canApprove ? (
                     <>
                       <button
-                        className="inline-flex min-h-9 items-center justify-center rounded-[10px] bg-amber px-3.5 text-[10px] font-bold text-[#322112] transition-colors hover:bg-[#ffc447] disabled:opacity-60"
+                        className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-amber px-3.5 text-[10px] font-bold text-[#322112] transition-colors hover:bg-[#ffc447] disabled:opacity-60"
                         type="button"
                         onClick={() => handleApprove(booking.id)}
                         disabled={busy}
@@ -516,7 +516,7 @@ export function BookingsPanel() {
                         {busy ? "Working…" : "Approve booking"}
                       </button>
                       <button
-                        className="inline-flex min-h-9 items-center justify-center rounded-[10px] border border-[#efd3c9] bg-transparent px-3.5 text-[10px] font-bold text-[#a53b2e] transition-colors hover:bg-[#fff4ef] disabled:opacity-60"
+                        className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[#efd3c9] bg-transparent px-3.5 text-[10px] font-bold text-[#a53b2e] transition-colors hover:bg-[#fff4ef] disabled:opacity-60"
                         type="button"
                         onClick={() => handleDecline(booking.id)}
                         disabled={busy}
@@ -528,7 +528,7 @@ export function BookingsPanel() {
 
                   {canPay ? (
                     <button
-                      className="inline-flex min-h-9 items-center justify-center rounded-[10px] bg-amber px-3.5 text-[10px] font-bold text-[#322112] transition-colors hover:bg-[#ffc447] disabled:opacity-60"
+                      className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-amber px-3.5 text-[10px] font-bold text-[#322112] transition-colors hover:bg-[#ffc447] disabled:opacity-60"
                       type="button"
                       onClick={() => handlePay(booking.id)}
                       disabled={busy}
@@ -539,7 +539,7 @@ export function BookingsPanel() {
 
                   {canCancel ? (
                     <button
-                      className="inline-flex min-h-9 items-center justify-center rounded-[10px] border border-[#e8e0d5] bg-transparent px-3.5 text-[10px] font-bold text-[#6f604f] transition-colors hover:border-[#d9c9b3] hover:text-[#4a3726] disabled:opacity-60"
+                      className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[#e8e0d5] bg-transparent px-3.5 text-[10px] font-bold text-[#6f604f] transition-colors hover:border-[#d9c9b3] hover:text-[#4a3726] disabled:opacity-60"
                       type="button"
                       onClick={() => handleCancel(booking.id)}
                       disabled={busy}
@@ -549,7 +549,7 @@ export function BookingsPanel() {
                   ) : null}
 
                   <button
-                    className="inline-flex min-h-9 items-center justify-center rounded-[10px] border border-[#e8e0d5] bg-transparent px-3.5 text-[10px] font-bold text-[#6f604f] transition-colors hover:border-[#d9c9b3] hover:text-[#4a3726] disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[#e8e0d5] bg-transparent px-3.5 text-[10px] font-bold text-[#6f604f] transition-colors hover:border-[#d9c9b3] hover:text-[#4a3726] disabled:opacity-60"
                     type="button"
                     onClick={() => handleMessage(booking.id)}
                     disabled={busy}
@@ -559,7 +559,7 @@ export function BookingsPanel() {
 
                   {canReview ? (
                     <button
-                      className="inline-flex min-h-9 items-center justify-center rounded-[10px] border border-[#e8e0d5] bg-transparent px-3.5 text-[10px] font-bold text-[#6f604f] transition-colors hover:border-[#d9c9b3] hover:text-[#4a3726]"
+                      className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[#e8e0d5] bg-transparent px-3.5 text-[10px] font-bold text-[#6f604f] transition-colors hover:border-[#d9c9b3] hover:text-[#4a3726]"
                       type="button"
                       onClick={() => {
                         setReviewing(booking.id);

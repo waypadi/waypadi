@@ -233,7 +233,7 @@ export function RideDetailPage({
           {user?.id !== ride.driverId ? (
             <DetourCheck
               ride={ride}
-              onPinsChange={(pickup, dropoff) =>
+              onDetourAccepted={(pickup, dropoff) =>
                 setBookingPoints({ pickup, dropoff })
               }
             />
@@ -284,12 +284,12 @@ export function RideDetailPage({
               setRide((current) =>
                 current
                   ? {
-                      ...current,
-                      seatsAvailable: Math.max(
-                        0,
-                        current.seatsAvailable - created.seats,
-                      ),
-                    }
+                    ...current,
+                    seatsAvailable: Math.max(
+                      0,
+                      current.seatsAvailable - created.seats,
+                    ),
+                  }
                   : current,
               )
             }

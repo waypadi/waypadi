@@ -122,7 +122,7 @@ export function WaitingPointEditor({ rideOfferId, initial }: Props) {
           type="button"
           onClick={useCurrentLocation}
           disabled={busy}
-          className="rounded-lg border border-[#e7dbc8] bg-white px-3 py-2 text-[11px] font-semibold text-[#5d4c39] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#e7dbc8] bg-white px-3 text-[11px] font-semibold text-[#5d4c39] disabled:opacity-60"
         >
           Use my current location
         </button>
@@ -131,7 +131,7 @@ export function WaitingPointEditor({ rideOfferId, initial }: Props) {
             type="button"
             onClick={() => void clear()}
             disabled={busy}
-            className="rounded-lg border border-[#f1d6d1] bg-white px-3 py-2 text-[11px] font-semibold text-[#8f3a2f] disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#f1d6d1] bg-white px-3 text-[11px] font-semibold text-[#8f3a2f] disabled:opacity-60"
           >
             Remove
           </button>
@@ -191,7 +191,7 @@ export function WaitingPointEditor({ rideOfferId, initial }: Props) {
           type="button"
           onClick={() => void save()}
           disabled={busy}
-          className="rounded-lg bg-amber px-4 py-2 text-[11px] font-bold text-[#322112] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-amber px-4 text-[11px] font-bold text-[#322112] disabled:opacity-60"
         >
           {busy ? "Saving..." : "Save waiting point"}
         </button>
