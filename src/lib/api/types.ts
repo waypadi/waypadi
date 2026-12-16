@@ -465,6 +465,8 @@ export type CommissionSettings = {
 export type GeneralSettings = {
   requirePhoneVerification: boolean;
   requireEmailVerification: boolean;
+  requiredDriverDocumentTypes?: DriverDocumentType[];
+  requiredVehicleDocumentTypes?: DriverDocumentType[];
   updatedAt: string | null;
   updatedById: string | null;
 };
@@ -489,6 +491,8 @@ export type UpdateCommissionSettingsInput = {
 export type UpdateGeneralSettingsInput = {
   requirePhoneVerification?: boolean;
   requireEmailVerification?: boolean;
+  requiredDriverDocumentTypes?: DriverDocumentType[];
+  requiredVehicleDocumentTypes?: DriverDocumentType[];
 };
 
 export type RegistrationPolicy = {

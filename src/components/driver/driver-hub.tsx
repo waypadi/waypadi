@@ -21,6 +21,7 @@ import {
   type DriverApplicationInput,
   type VehicleInput,
 } from '@/lib/api/drivers';
+import { getAdminSettings } from '@/lib/api/admin';
 import type {
   DriverDocument,
   DriverDocumentType,
@@ -117,10 +118,12 @@ function DocumentList({
   documents,
   onDelete,
   busyId,
+  requiredTypes,
 }: {
   documents: DriverDocument[];
   onDelete: (documentId: string) => void;
   busyId: string | null;
+  requiredTypes?: DriverDocumentType[];
 }) {
   if (documents.length === 0) {
     return (
@@ -145,6 +148,11 @@ function DocumentList({
               Uploaded {formatDate(document.createdAt)}
               {document.expiresAt ? ` · expires ${formatDate(document.expiresAt)}` : ''}
             </p>
+            {requiredTypes?.includes(document.type) && document.status !== 'approved' ? (
+              <span className="inline-flex items-center rounded-full bg-[#fff3d6] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.8px] text-[#a66a24]">
+                Required
+              </span>
+            ) : null}
             {document.rejectionReason ? (
               <p className="m-0 mt-1 text-[10px] font-semibold text-[#a53b2e]">
                 {document.rejectionReason}
@@ -448,11 +456,13 @@ function VehicleCard({
   onUploaded,
   onDeleteDocument,
   busyId,
+  requiredVehicleDocTypes,
 }: {
   vehicle: Vehicle;
   onUploaded: () => void | Promise<void>;
   onDeleteDocument: (documentId: string) => void;
   busyId: string | null;
+  requiredVehicleDocTypes: DriverDocumentType[];
 }) {
   return (
     <li className={`${cardClass} p-5`}>
@@ -486,6 +496,7 @@ function VehicleCard({
         documents={vehicle.documents ?? []}
         onDelete={onDeleteDocument}
         busyId={busyId}
+        requiredTypes={requiredVehicleDocTypes}
       />
 
       <DocumentUpload
@@ -507,6 +518,8 @@ export function DriverHub() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [requiredDriverDocTypes, setRequiredDriverDocTypes] = useState<DriverDocumentType[]>([]);
+  const [requiredVehicleDocTypes, setRequiredVehicleDocTypes] = useState<DriverDocumentType[]>([]);
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login?next=/driver');
@@ -537,6 +550,16 @@ export function DriverHub() {
       );
     } finally {
       setFetching(false);
+    }
+
+    try {
+      const adminSettings = await getAdminSettings();
+      setRequiredDriverDocTypes(adminSettings.general.requiredDriverDocumentTypes ?? []);
+      setRequiredVehicleDocTypes(adminSettings.general.requiredVehicleDocumentTypes ?? []);
+    } catch {
+      // admin settings not available for this user — fall back to no required docs
+      setRequiredDriverDocTypes([]);
+      setRequiredVehicleDocTypes([]);
     }
   }, [user]);
 
@@ -759,6 +782,28 @@ export function DriverHub() {
               </div>
             ) : null}
 
+            {(() => {
+              const allDocs: DriverDocument[] = [
+                ...profile.documents,
+                ...profile.vehicles.flatMap((v) => v.documents ?? []),
+              ];
+              const approvedTypes = new Set(allDocs.filter((d) => d.status === 'approved').map((d) => d.type));
+              const missingRequired = [
+                ...requiredDriverDocTypes.filter((t) => !approvedTypes.has(t)),
+                ...requiredVehicleDocTypes.filter((t) => !approvedTypes.has(t)),
+              ];
+              return missingRequired.length > 0 ? (
+                <div className="mt-3 rounded-xl border border-[#efdcbf] bg-[#fff7e9] px-3 py-2.5">
+                  <p className="m-0 text-[10px] font-bold uppercase tracking-[0.8px] text-[#a9631a]">
+                    Missing required documents
+                  </p>
+                  <p className="m-0 mt-1 text-[11px] leading-[1.6] text-[#8a5a1c]">
+                    {missingRequired.map((t) => documentTypeLabels[t]).join(', ')}
+                  </p>
+                </div>
+              ) : null;
+            })()}
+
             {editing && canEditProfile ? (
               <div className="mt-4 rounded-xl border border-[#f0e7da] bg-[#fffdf8] p-4">
                 <ApplicationForm
@@ -783,6 +828,7 @@ export function DriverHub() {
               documents={profile.documents}
               onDelete={handleDeleteDocument}
               busyId={busyId}
+              requiredTypes={requiredDriverDocTypes}
             />
 
             {canUpload ? (
@@ -824,6 +870,7 @@ export function DriverHub() {
                     onUploaded={load}
                     onDeleteDocument={handleDeleteDocument}
                     busyId={busyId}
+                    requiredVehicleDocTypes={requiredVehicleDocTypes}
                   />
                 ))}
               </ul>

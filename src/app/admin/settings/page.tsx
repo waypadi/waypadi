@@ -13,7 +13,7 @@ import {
   updateAdminSettings,
 } from '@/lib/api/admin';
 import { describeApiError } from '@/lib/api/errors';
-import type { AdminSettings } from '@/lib/api/types';
+import type { AdminSettings, DriverDocumentType } from '@/lib/api/types';
 import { formatDateTime, formatKobo } from '@/lib/format';
 import { ConfigSettingsPanel } from '@/components/admin/config-settings-panel';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -50,6 +50,24 @@ const PROVIDER_CONFIG_KEYS = [
   'MAX_DETOUR_SECONDS',
 ] as const;
 
+const DRIVER_DOCUMENT_LABELS: Record<DriverDocumentType, string> = {
+  drivers_license: "Driver's licence",
+  nin: 'NIN',
+  proof_of_address: 'Proof of address',
+  guarantor: 'Guarantor letter',
+  vehicle_registration: 'Vehicle registration',
+  insurance: 'Insurance certificate',
+  roadworthiness: 'Roadworthiness certificate',
+  vehicle_photo: 'Vehicle photo',
+};
+
+const DRIVER_ONLY_DOC_TYPES: DriverDocumentType[] = [
+  'drivers_license', 'nin', 'proof_of_address', 'guarantor',
+];
+const VEHICLE_DOC_TYPES: DriverDocumentType[] = [
+  'vehicle_registration', 'insurance', 'roadworthiness', 'vehicle_photo',
+];
+
 export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<AdminSettings | null>(null);
   const [percent, setPercent] = useState('');
@@ -58,13 +76,17 @@ export default function AdminSettingsPage() {
   const [requirePhone, setRequirePhone] = useState(false);
   const [requireEmail, setRequireEmail] = useState(false);
   const [tab, setTab] = useState<
-    'commission' | 'general' | 'route' | 'config'
+    'commission' | 'general' | 'driver' | 'route' | 'config'
   >('commission');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingGeneral, setSavingGeneral] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [requiredDriverDocs, setRequiredDriverDocs] = useState<DriverDocumentType[]>([]);
+  const [requiredVehicleDocs, setRequiredVehicleDocs] = useState<DriverDocumentType[]>([]);
+  const [savingDriver, setSavingDriver] = useState(false);
+  const [driverTabLoading, setDriverTabLoading] = useState(false);
 
   const apply = useCallback((next: AdminSettings) => {
     setSettings(next);
@@ -73,6 +95,8 @@ export default function AdminSettingsPage() {
     setCashEnabled(next.commission.cashPaymentsEnabled);
     setRequirePhone(next.general.requirePhoneVerification);
     setRequireEmail(next.general.requireEmailVerification);
+    setRequiredDriverDocs(next.general.requiredDriverDocumentTypes ?? []);
+    setRequiredVehicleDocs(next.general.requiredVehicleDocumentTypes ?? []);
   }, []);
 
   const load = useCallback(async () => {
@@ -136,6 +160,17 @@ export default function AdminSettingsPage() {
     (requirePhone !== general!.requirePhoneVerification ||
       requireEmail !== general!.requireEmailVerification);
 
+  const savedDriverDocs = settings?.general.requiredDriverDocumentTypes ?? [];
+  const savedVehicleDocs = settings?.general.requiredVehicleDocumentTypes ?? [];
+  const driverDirty =
+    Boolean(settings) &&
+    (
+      requiredDriverDocs.length !== savedDriverDocs.length ||
+      requiredDriverDocs.some((d) => !savedDriverDocs.includes(d)) ||
+      requiredVehicleDocs.length !== savedVehicleDocs.length ||
+      requiredVehicleDocs.some((d) => !savedVehicleDocs.includes(d))
+    );
+
   async function saveGeneral() {
     setSavingGeneral(true);
     setError(null);
@@ -156,6 +191,36 @@ export default function AdminSettingsPage() {
     }
   }
 
+  async function saveDriverVerification() {
+    setSavingDriver(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await updateAdminGeneralSettings({
+        requiredDriverDocumentTypes: requiredDriverDocs,
+        requiredVehicleDocumentTypes: requiredVehicleDocs,
+      });
+      apply(await getAdminSettings());
+      setNotice('Driver verification requirements saved.');
+    } catch (cause) {
+      setError(describeApiError(cause, 'Could not save driver verification settings.'));
+    } finally {
+      setSavingDriver(false);
+    }
+  }
+
+  async function loadDriverTab() {
+    setDriverTabLoading(true);
+    try {
+      apply(await getAdminSettings());
+      setError(null);
+    } catch (cause) {
+      setError(describeApiError(cause, 'Could not refresh driver verification settings.'));
+    } finally {
+      setDriverTabLoading(false);
+    }
+  }
+
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -171,12 +236,14 @@ export default function AdminSettingsPage() {
               ? 'Changes apply to new fares immediately and are recorded in the audit log.'
               : tab === 'general'
                 ? 'Control whether new accounts must verify a phone number or email address.'
-                : tab === 'route'
-                  ? 'Select which mapping provider powers route calculations and set its API credentials.'
-                  : 'Environment-backed configuration. Secrets stay masked and every change is audited.'}
+                : tab === 'driver'
+                  ? 'Configure which documents drivers must upload before they can be approved.'
+                  : tab === 'route'
+                    ? 'Select which mapping provider powers route calculations and set its API credentials.'
+                    : 'Environment-backed configuration. Secrets stay masked and every change is audited.'}
           </p>
         </div>
-        {tab !== 'config' && tab !== 'route' ? (
+        {tab !== 'config' && tab !== 'route' && tab !== 'driver' ? (
           <button
             className="inline-flex min-h-10 items-center justify-center rounded-[11px] border border-[#e8ddcd] bg-white px-4 text-[11px] font-bold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] disabled:opacity-60"
             type="button"
@@ -197,6 +264,7 @@ export default function AdminSettingsPage() {
           [
             ['commission', 'Commission & cash'],
             ['general', 'General'],
+            ['driver', 'Driver verification'],
             ['route', 'Route provider'],
             ['config', 'Config settings'],
           ] as const
@@ -228,6 +296,128 @@ export default function AdminSettingsPage() {
           expandAll
           emptyMessage="No route provider keys were returned by the server."
         />
+      ) : tab === 'driver' ? (
+        <>
+          <ErrorText>{error}</ErrorText>
+          <SuccessText>{notice}</SuccessText>
+
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <p className="m-0 text-[11px] leading-[1.6] text-[#7a6a58]">
+              Unchecked documents are still uploadable but not required for driver
+              approval. Drivers with missing required documents will be blocked from
+              publishing trips.
+            </p>
+            <button
+              className="inline-flex min-h-10 items-center justify-center rounded-[11px] border border-[#e8ddcd] bg-white px-4 text-[11px] font-bold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] disabled:opacity-60"
+              type="button"
+              onClick={() => void loadDriverTab()}
+              disabled={driverTabLoading || savingDriver}
+            >
+              {driverTabLoading ? 'Refreshing…' : 'Refresh'}
+            </button>
+          </div>
+
+          {loading && !settings ? (
+            <div className="space-y-2 mb-4">
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-4 w-64" />
+            </div>
+          ) : null}
+
+          {settings ? (
+            <form
+              className="rounded-2xl border border-[#efe5d7] bg-paper p-4 shadow-[0_12px_30px_rgba(72,48,20,0.06)]"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveDriverVerification();
+              }}
+            >
+              <div className="grid gap-6 sm:grid-cols-2">
+                <div>
+                  <p className="mb-3 mt-0 text-[11px] font-bold uppercase tracking-[1px] text-[#a66a24]">
+                    Driver documents
+                  </p>
+                  {DRIVER_ONLY_DOC_TYPES.map((docType) => (
+                    <label
+                      key={docType}
+                      className="mb-2 flex items-start gap-3 rounded-xl border border-[#ece3d7] bg-[#fffdf8] px-3 py-2.5"
+                    >
+                      <input
+                        className="mt-0.5 h-4 w-4 accent-[#e6a12b]"
+                        type="checkbox"
+                        checked={requiredDriverDocs.includes(docType)}
+                        onChange={(event) => {
+                          if (event.target.checked) {
+                            setRequiredDriverDocs((prev) => [...prev, docType]);
+                          } else {
+                            setRequiredDriverDocs((prev) => prev.filter((d) => d !== docType));
+                          }
+                        }}
+                      />
+                      <span className="block text-[12px] font-semibold text-[#3b2a1c]">
+                        {DRIVER_DOCUMENT_LABELS[docType]}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+
+                <div>
+                  <p className="mb-3 mt-0 text-[11px] font-bold uppercase tracking-[1px] text-[#a66a24]">
+                    Vehicle documents
+                  </p>
+                  {VEHICLE_DOC_TYPES.map((docType) => (
+                    <label
+                      key={docType}
+                      className="mb-2 flex items-start gap-3 rounded-xl border border-[#ece3d7] bg-[#fffdf8] px-3 py-2.5"
+                    >
+                      <input
+                        className="mt-0.5 h-4 w-4 accent-[#e6a12b]"
+                        type="checkbox"
+                        checked={requiredVehicleDocs.includes(docType)}
+                        onChange={(event) => {
+                          if (event.target.checked) {
+                            setRequiredVehicleDocs((prev) => [...prev, docType]);
+                          } else {
+                            setRequiredVehicleDocs((prev) => prev.filter((d) => d !== docType));
+                          }
+                        }}
+                      />
+                      <span className="block text-[12px] font-semibold text-[#3b2a1c]">
+                        {DRIVER_DOCUMENT_LABELS[docType]}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                <button
+                  className="inline-flex min-h-10 items-center justify-center rounded-[11px] bg-amber px-5 text-[12px] font-bold text-[#322112] shadow-[0_6px_16px_rgba(219,144,18,0.16)] transition-colors hover:bg-[#ffc447] disabled:opacity-60"
+                  type="submit"
+                  disabled={savingDriver || !driverDirty}
+                >
+                  {savingDriver ? 'Saving…' : 'Save settings'}
+                </button>
+                <button
+                  className="inline-flex min-h-10 items-center justify-center rounded-[11px] border border-[#e8ddcd] px-4 text-[11px] font-semibold text-[#594a3a] disabled:opacity-50"
+                  type="button"
+                  disabled={savingDriver || !driverDirty}
+                  onClick={() => {
+                    setRequiredDriverDocs(settings.general.requiredDriverDocumentTypes ?? []);
+                    setRequiredVehicleDocs(settings.general.requiredVehicleDocumentTypes ?? []);
+                  }}
+                >
+                  Discard changes
+                </button>
+                {driverDirty ? (
+                  <span className="text-[10px] font-semibold text-[#a9631a]">
+                    Unsaved changes
+                  </span>
+                ) : null}
+              </div>
+            </form>
+          ) : null}
+        </>
       ) : tab === 'general' ? (
         <>
           <ErrorText>{error}</ErrorText>
