@@ -102,7 +102,7 @@ export function RequestCard({
       : `${formatKobo(request.budgetPerSeatKobo)} per seat`;
 
   return (
-    <article className={`${cardClass} flex h-full flex-col p-5`}>
+    <article className={`${cardClass} flex h-full flex-col p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_28px_60px_rgba(72,48,20,0.14)] active:scale-[0.98] animate-fade-in`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-[1.2px] text-[#a66a24]">

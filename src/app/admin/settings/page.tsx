@@ -16,6 +16,7 @@ import { describeApiError } from '@/lib/api/errors';
 import type { AdminSettings } from '@/lib/api/types';
 import { formatDateTime, formatKobo } from '@/lib/format';
 import { ConfigSettingsPanel } from '@/components/admin/config-settings-panel';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function bpsToPercent(bps: number) {
   return (bps / 100).toString();
@@ -37,6 +38,18 @@ function nairaToKobo(naira: string): number | null {
   return Math.round(value * 100);
 }
 
+const PROVIDER_CONFIG_KEYS = [
+  'ROUTE_PROVIDER',
+  'GEOAPIFY_API_KEY',
+  'GEOAPIFY_BASE_URL',
+  'GEOAPIFY_REQUEST_TIMEOUT_MS',
+  'ORS_API_KEY',
+  'ORS_BASE_URL',
+  'ORS_REQUEST_TIMEOUT_MS',
+  'GOOGLE_MAPS_API_KEY',
+  'MAX_DETOUR_SECONDS',
+] as const;
+
 export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<AdminSettings | null>(null);
   const [percent, setPercent] = useState('');
@@ -44,9 +57,9 @@ export default function AdminSettingsPage() {
   const [cashEnabled, setCashEnabled] = useState(false);
   const [requirePhone, setRequirePhone] = useState(false);
   const [requireEmail, setRequireEmail] = useState(false);
-  const [tab, setTab] = useState<'commission' | 'general' | 'config'>(
-    'commission',
-  );
+  const [tab, setTab] = useState<
+    'commission' | 'general' | 'route' | 'config'
+  >('commission');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingGeneral, setSavingGeneral] = useState(false);
@@ -158,10 +171,12 @@ export default function AdminSettingsPage() {
               ? 'Changes apply to new fares immediately and are recorded in the audit log.'
               : tab === 'general'
                 ? 'Control whether new accounts must verify a phone number or email address.'
-                : 'Environment-backed configuration. Secrets stay masked and every change is audited.'}
+                : tab === 'route'
+                  ? 'Select which mapping provider powers route calculations and set its API credentials.'
+                  : 'Environment-backed configuration. Secrets stay masked and every change is audited.'}
           </p>
         </div>
-        {tab !== 'config' ? (
+        {tab !== 'config' && tab !== 'route' ? (
           <button
             className="inline-flex min-h-10 items-center justify-center rounded-[11px] border border-[#e8ddcd] bg-white px-4 text-[11px] font-bold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] disabled:opacity-60"
             type="button"
@@ -182,6 +197,7 @@ export default function AdminSettingsPage() {
           [
             ['commission', 'Commission & cash'],
             ['general', 'General'],
+            ['route', 'Route provider'],
             ['config', 'Config settings'],
           ] as const
         ).map(([id, label]) => {
@@ -189,11 +205,10 @@ export default function AdminSettingsPage() {
           return (
             <button
               key={id}
-              className={`rounded-xl px-4 py-2.5 text-[12px] font-bold transition-colors ${
-                active
-                  ? 'bg-[#fbf1df] text-orange'
-                  : 'text-[#594a3a] hover:bg-[#f8f3eb] hover:text-orange'
-              }`}
+              className={`rounded-xl px-4 py-2.5 text-[12px] font-bold transition-[background-color,color] duration-200 ${active
+                ? 'bg-[#fbf1df] text-orange'
+                : 'text-[#594a3a] hover:bg-[#f8f3eb] hover:text-orange'
+                }`}
               type="button"
               role="tab"
               aria-selected={active}
@@ -207,13 +222,22 @@ export default function AdminSettingsPage() {
 
       {tab === 'config' ? (
         <ConfigSettingsPanel />
+      ) : tab === 'route' ? (
+        <ConfigSettingsPanel
+          keys={PROVIDER_CONFIG_KEYS}
+          expandAll
+          emptyMessage="No route provider keys were returned by the server."
+        />
       ) : tab === 'general' ? (
         <>
           <ErrorText>{error}</ErrorText>
           <SuccessText>{notice}</SuccessText>
 
           {loading && !settings ? (
-            <p className="text-[12px] text-[#857767]">Loading settings…</p>
+            <div className="space-y-2 mb-4">
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-4 w-64" />
+            </div>
           ) : null}
 
           {general ? (
@@ -337,7 +361,10 @@ export default function AdminSettingsPage() {
           <SuccessText>{notice}</SuccessText>
 
           {loading && !settings ? (
-            <p className="text-[12px] text-[#857767]">Loading settings…</p>
+            <div className="space-y-2 mb-4">
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-4 w-64" />
+            </div>
           ) : null}
 
           {commission ? (

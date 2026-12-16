@@ -18,16 +18,16 @@ export function RouteFilters({ action, submitLabel, clearHref, origin, destinati
 
   return (
     <form
-      className={`${cardClass} mb-6 grid items-end gap-3 p-4 [grid-template-columns:minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.75fr)_auto] max-[900px]:[grid-template-columns:minmax(0,1fr)_minmax(0,1fr)] max-[560px]:[grid-template-columns:minmax(0,1fr)]`}
+      className={`${cardClass} mb-6 grid items-end gap-3 p-4 animate-slide-up [grid-template-columns:minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.75fr)_auto] max-[900px]:[grid-template-columns:minmax(0,1fr)_minmax(0,1fr)] max-[560px]:[grid-template-columns:minmax(0,1fr)]`}
       action={action}
       method="get"
     >
       {hidden
         ? Object.entries(hidden).map(([name, value]) =>
-            value ? (
-              <input key={name} name={name} type="hidden" value={value} />
-            ) : null,
-          )
+          value ? (
+            <input key={name} name={name} type="hidden" value={value} />
+          ) : null,
+        )
         : null}
       <Field label="Leaving from">
         <TextInput name="origin" placeholder="e.g. Yaba" defaultValue={origin} autoComplete="off" />

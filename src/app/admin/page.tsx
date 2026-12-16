@@ -11,6 +11,7 @@ import { getMetrics } from '@/lib/api/admin';
 import { describeApiError } from '@/lib/api/errors';
 import type { AdminMetrics } from '@/lib/api/types';
 import { formatKobo } from '@/lib/format';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const quickLinks = [
   { href: '/admin/users', label: 'Users', hint: 'Roles, status and contact verification' },
@@ -138,7 +139,14 @@ export default function AdminOverviewPage() {
           </div>
         </>
       ) : !error ? (
-        <p className="text-[12px] text-[#857767]">Loading metrics…</p>
+        <div className="mb-5 grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="rounded-2xl border border-[#efe5d7] bg-paper p-4">
+              <Skeleton className="h-3 w-20 mb-2" />
+              <Skeleton className="h-7 w-16" />
+            </div>
+          ))}
+        </div>
       ) : null}
 
       <div className="mt-8">

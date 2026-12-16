@@ -6,6 +6,7 @@ import { useAuth } from '@/components/auth/auth-provider';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageShell, cardClass } from '@/components/ui/surface';
+import { SkeletonCard } from '@/components/ui/skeleton';
 import {
   listNotifications,
   markAllNotificationsRead,
@@ -132,8 +133,8 @@ export function NotificationsPage() {
       ) : null}
 
       {fetching && items.length === 0 ? (
-        <div className={`${cardClass} p-6 text-[12px] text-[#918373]`}>
-          Loading notifications…
+        <div className="grid gap-4 min-[760px]:grid-cols-2">
+          {Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
       ) : items.length === 0 ? (
         <EmptyState
@@ -143,18 +144,17 @@ export function NotificationsPage() {
         />
       ) : (
         <ul className="m-0 grid list-none gap-3 p-0">
-          {items.map((item) => (
+          {items.map((item, index) => (
             <li
-              className={`${cardClass} flex flex-wrap items-start justify-between gap-4 p-5 ${
-                item.readAt ? '' : 'border-[#efdcbf]'
-              }`}
+              className={`${cardClass} flex flex-wrap items-start justify-between gap-4 p-5 animate-slide-up ${index === 0 ? 'stagger-1' : index === 1 ? 'stagger-2' : index === 2 ? 'stagger-3' : ''
+                } ${item.readAt ? '' : 'border-[#efdcbf]'
+                }`}
               key={item.id}
             >
               <div className="flex min-w-0 items-start gap-3">
                 <span
-                  className={`mt-1.5 h-2 w-2 flex-none rounded-full ${
-                    item.readAt ? 'bg-[#d8ccbc]' : 'bg-[#e18b21]'
-                  }`}
+                  className={`mt-1.5 h-2 w-2 flex-none rounded-full ${item.readAt ? 'bg-[#d8ccbc]' : 'bg-[#e18b21] animate-pulse-dot'
+                    }`}
                   aria-hidden="true"
                 />
                 <div className="min-w-0">

@@ -14,7 +14,7 @@ export function ButtonLink({ children, variant = 'default', className = '', ...p
 
   return (
     <a
-      className={`inline-flex min-h-12 items-center justify-center gap-6 rounded-[13px] bg-amber px-[22px] text-[13px] font-bold text-[#322112] shadow-[0_6px_16px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_10px_22px_rgba(219,144,18,0.23)] ${variantClass} ${className}`.trim()}
+      className={`inline-flex min-h-12 items-center justify-center gap-6 rounded-[13px] bg-amber px-[22px] text-[13px] font-bold text-[#322112] shadow-[0_6px_16px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color,opacity] duration-200 hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_10px_22px_rgba(219,144,18,0.23)] active:scale-95 disabled:opacity-60 disabled:pointer-events-none ${variantClass} ${className}`.trim()}
       {...props}
     >
       {children}
@@ -34,7 +34,7 @@ export function Button({ children, variant = 'default', className = '', ...props
 
   return (
     <button
-      className={`inline-flex min-h-12 items-center justify-center gap-6 rounded-[13px] border-0 bg-amber px-[22px] text-[13px] font-bold text-[#322112] shadow-[0_6px_16px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_10px_22px_rgba(219,144,18,0.23)] ${variantClass} ${className}`.trim()}
+      className={`inline-flex min-h-12 items-center justify-center gap-6 rounded-[13px] border-0 bg-amber px-[22px] text-[13px] font-bold text-[#322112] shadow-[0_6px_16px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color,opacity] duration-200 hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_10px_22px_rgba(219,144,18,0.23)] active:scale-95 disabled:opacity-60 disabled:pointer-events-none ${variantClass} ${className}`.trim()}
       {...props}
     >
       {children}

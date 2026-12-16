@@ -22,9 +22,18 @@ const links = [
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
+
+  useEffect(() => {
+    function onScroll() {
+      setScrolled(window.scrollY > 8);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -54,7 +63,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-[#e9dfd0]/80 bg-[#fffdf8]/90 shadow-[0_6px_24px_rgba(74,49,22,0.035)] backdrop-blur-xl">
+      <header className={`sticky top-0 z-40 w-full border-b border-[#e9dfd0]/80 bg-[#fffdf8]/90 backdrop-blur-xl transition-shadow duration-300 ${scrolled ? 'shadow-[0_6px_24px_rgba(74,49,22,0.12)]' : 'shadow-[0_6px_24px_rgba(74,49,22,0.035)]'}`}>
         <div className="mx-auto flex h-[76px] max-w-[1360px] items-center gap-6 px-8 max-[1100px]:gap-4 max-[1100px]:px-6 max-[760px]:h-[66px] max-[760px]:gap-0 max-[760px]:px-4">
           <Brand />
           <nav

@@ -6,8 +6,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { RouteFilters } from "@/components/ui/route-filters";
-import { PageShell, cardClass } from "@/components/ui/surface";
+import { PageShell } from "@/components/ui/surface";
 import { Tabs } from "@/components/ui/tabs";
+import { SkeletonCard } from "@/components/ui/skeleton";
 import { RideCard } from "@/features/rides/components/ride-card";
 import { describeApiError } from "@/lib/api/errors";
 import { searchRideOffers } from "@/lib/api/trips";
@@ -99,8 +100,8 @@ export function RidesPage({
       />
 
       {loading ? (
-        <div className={`${cardClass} p-6 text-[12px] text-[#918373]`}>
-          Loading rides…
+        <div className="grid gap-4 min-[760px]:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
       ) : error ? (
         <p

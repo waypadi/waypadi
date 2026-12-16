@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useAuth } from '@/components/auth/auth-provider';
 import { PageShell } from '@/components/ui/surface';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const navItems = [
   { href: '/admin', label: 'Overview', exact: true },
@@ -45,8 +46,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return (
       <Gate
         title="Checking access"
-        description="Confirming your operator session…"
-      />
+        description=""
+      >
+        <Skeleton className="mb-2 h-4 w-64 mx-auto" />
+        <Skeleton className="h-3 w-48 mx-auto" />
+      </Gate>
     );
   }
 
@@ -113,11 +117,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`rounded-xl px-3 py-2.5 text-[12px] font-bold transition-colors ${
-                    active
-                      ? 'bg-[#fbf1df] text-orange'
-                      : 'text-[#594a3a] hover:bg-[#f8f3eb] hover:text-orange'
-                  }`}
+                  className={`rounded-xl px-3 py-2.5 text-[12px] font-bold transition-[background-color,color] duration-200 ${active
+                    ? 'bg-[#fbf1df] text-orange shadow-sm'
+                    : 'text-[#594a3a] hover:bg-[#f8f3eb] hover:text-orange'
+                    }`}
                 >
                   {item.label}
                 </Link>

@@ -132,11 +132,11 @@ export function OtpInput({
             autoComplete={index === 0 ? 'one-time-code' : 'off'}
             aria-label={`${label} digit ${index + 1}`}
             aria-invalid={invalid || undefined}
-            className={`h-[52px] w-full min-w-0 rounded-xl border bg-[#fffefa] text-center font-display text-[19px] font-bold text-[#3b2a1c] outline-none transition-[border-color,box-shadow] disabled:opacity-60 max-[380px]:h-[46px] max-[380px]:text-[17px] ${
-              invalid
-                ? 'border-[#d97b6c] shadow-[0_0_0_3px_rgba(217,123,108,0.12)]'
+            className={`h-[52px] w-full min-w-0 rounded-xl border bg-[#fffefa] text-center font-display text-[19px] font-bold text-[#3b2a1c] outline-none transition-[border-color,box-shadow,transform] duration-150 disabled:opacity-60 max-[380px]:h-[46px] max-[380px]:text-[17px] ${digits[index] ? 'scale-105' : ''
+              } ${invalid
+                ? 'border-[#d97b6c] shadow-[0_0_0_3px_rgba(217,123,108,0.12)] animate-shake'
                 : 'border-[#ece3d7] focus:border-[#e6a12b] focus:shadow-[0_0_0_3px_rgba(230,161,43,0.14)]'
-            }`}
+              }`}
           />
         ))}
       </div>

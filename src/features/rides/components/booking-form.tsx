@@ -1,21 +1,28 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
-import { useAuth } from '@/components/auth/auth-provider';
-import { Field, SelectInput } from '@/components/ui/field';
-import { cardClass } from '@/components/ui/surface';
-import { createBooking } from '@/lib/api/bookings';
-import { describeApiError } from '@/lib/api/errors';
-import type { Booking, RideOffer } from '@/lib/api/types';
-import { formatKobo } from '@/lib/format';
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { Field, SelectInput } from "@/components/ui/field";
+import { cardClass } from "@/components/ui/surface";
+import { createBooking } from "@/lib/api/bookings";
+import { describeApiError } from "@/lib/api/errors";
+import type { Booking, GeoPoint, RideOffer } from "@/lib/api/types";
+import { formatKobo } from "@/lib/format";
 
 type BookingFormProps = {
   ride: RideOffer;
+  pickup?: GeoPoint;
+  dropoff?: GeoPoint;
   onBooked?: (booking: Booking) => void;
 };
 
-export function BookingForm({ ride, onBooked }: BookingFormProps) {
+export function BookingForm({
+  ride,
+  pickup,
+  dropoff,
+  onBooked,
+}: BookingFormProps) {
   const { user, loading } = useAuth();
   const [seats, setSeats] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -29,12 +36,12 @@ export function BookingForm({ ride, onBooked }: BookingFormProps) {
 
   if (booking) {
     return (
-      <div className="grid gap-3">
+      <div className="grid gap-3 animate-scale-in">
         <div className="rounded-xl border border-[#cfe3d7] bg-[#eef7f1] px-4 py-3 text-[11px] font-semibold text-[#1f5b3e]">
           Seat reserved. Reference {booking.reference}.
-          {booking.status === 'PENDING_DRIVER_APPROVAL'
-            ? ' The driver still has to approve your request.'
-            : ''}
+          {booking.status === "PENDING_DRIVER_APPROVAL"
+            ? " The driver still has to approve your request."
+            : ""}
         </div>
         <Link
           className={`${cardClass} inline-flex min-h-11 items-center justify-center px-4 text-[11px] font-bold text-[#322112]`}
@@ -108,40 +115,40 @@ export function BookingForm({ ride, onBooked }: BookingFormProps) {
           seats,
           pickupLabel: ride.originLabel,
           pickupAddress: ride.originAddress,
-          pickupLat: ride.origin.coordinates[1],
-          pickupLng: ride.origin.coordinates[0],
+          pickupLat: (pickup ?? ride.origin).coordinates[1],
+          pickupLng: (pickup ?? ride.origin).coordinates[0],
           dropoffLabel: ride.destinationLabel,
           dropoffAddress: ride.destinationAddress,
-          dropoffLat: ride.destination.coordinates[1],
-          dropoffLng: ride.destination.coordinates[0],
-          paymentMethod: 'ONLINE',
+          dropoffLat: (dropoff ?? ride.destination).coordinates[1],
+          dropoffLng: (dropoff ?? ride.destination).coordinates[0],
+          paymentMethod: "ONLINE",
         },
-        typeof crypto !== 'undefined' && crypto.randomUUID
+        typeof crypto !== "undefined" && crypto.randomUUID
           ? crypto.randomUUID()
           : undefined,
       );
       setBooking(created);
       onBooked?.(created);
     } catch (bookingError) {
-      setError(
-        describeApiError(bookingError, 'Could not reserve that seat.'),
-      );
+      setError(describeApiError(bookingError, "Could not reserve that seat."));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form className="grid gap-3" noValidate onSubmit={handleSubmit}>
+    <form className="grid gap-3 animate-fade-in" noValidate onSubmit={handleSubmit}>
       <Field label="Seats">
         <SelectInput
           value={seats}
-          onChange={(event) => setSeats(Number.parseInt(event.target.value, 10))}
+          onChange={(event) =>
+            setSeats(Number.parseInt(event.target.value, 10))
+          }
         >
           {Array.from({ length: maxSeats }, (_, index) => index + 1).map(
             (count) => (
               <option key={count} value={count}>
-                {count === 1 ? '1 seat' : `${count} seats`}
+                {count === 1 ? "1 seat" : `${count} seats`}
               </option>
             ),
           )}
@@ -150,11 +157,11 @@ export function BookingForm({ ride, onBooked }: BookingFormProps) {
 
       <div className="grid gap-1 rounded-xl border border-[#f1e8db] bg-[#fbf7ef] px-3 py-2.5 text-[10px] text-[#786b5d]">
         <span>
-          <strong className="font-semibold text-[#4b3826]">Pickup</strong>{' '}
+          <strong className="font-semibold text-[#4b3826]">Pickup</strong>{" "}
           {ride.originLabel}
         </span>
         <span>
-          <strong className="font-semibold text-[#4b3826]">Drop-off</strong>{' '}
+          <strong className="font-semibold text-[#4b3826]">Drop-off</strong>{" "}
           {ride.destinationLabel}
         </span>
       </div>
@@ -182,11 +189,12 @@ export function BookingForm({ ride, onBooked }: BookingFormProps) {
         type="submit"
         disabled={busy}
       >
-        {busy ? 'Reserving seat…' : 'Reserve seat'}
+        {busy ? "Reserving seat…" : "Reserve seat"}
         {!busy ? <span aria-hidden="true">→</span> : null}
       </button>
       <p className="m-0 text-[10px] leading-[1.6] text-[#9a8b79]">
-        Pay online after the driver approves, or agree the fare with your driver.
+        Pay online after the driver approves, or agree the fare with your
+        driver.
       </p>
     </form>
   );

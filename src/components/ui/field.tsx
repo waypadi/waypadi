@@ -7,10 +7,10 @@ import type {
 } from 'react';
 
 const shellClass =
-  'block min-w-0 rounded-xl border border-[#ece3d7] bg-[#fffefa] px-3 py-2.5 transition-[border-color,box-shadow] focus-within:border-[#e6a12b] focus-within:shadow-[0_0_0_3px_rgba(230,161,43,0.12)]';
+  'block min-w-0 rounded-xl border border-[#ece3d7] bg-[#fffefa] px-3 py-2.5 transition-[border-color,box-shadow] duration-200 focus-within:border-[#e6a12b] focus-within:shadow-[0_0_0_3px_rgba(230,161,43,0.12)]';
 const labelClass = 'mb-1 block text-[9px] font-semibold uppercase tracking-[1.2px] text-[#958777]';
 const controlClass =
-  'block w-full min-w-0 border-0 bg-transparent p-0 text-[12px] font-semibold text-[#3b2a1c] outline-none placeholder:font-normal placeholder:text-[#a3988a] [color-scheme:light]';
+  'block w-full min-w-0 border-0 bg-transparent p-0 text-[12px] font-semibold text-[#3b2a1c] outline-none transition-colors duration-200 placeholder:font-normal placeholder:text-[#a3988a] [color-scheme:light]';
 
 type FieldProps = {
   label: string;

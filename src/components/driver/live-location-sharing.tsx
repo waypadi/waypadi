@@ -140,6 +140,10 @@ export function LiveLocationSharing({
       </div>
       {sharing ? (
         <p className="mb-0 mt-2 text-[10px] font-semibold text-[#256b4b]" role="status">
+          <span className="relative mr-2 inline-flex h-3 w-3 align-middle">
+            <span className="animate-broadcast-ring absolute inline-flex h-full w-full rounded-full bg-[#e18b21] opacity-75" />
+            <span className="relative inline-flex h-3 w-3 rounded-full bg-[#e18b21]" />
+          </span>
           Sharing a fresh GPS point every five seconds.
         </p>
       ) : null}

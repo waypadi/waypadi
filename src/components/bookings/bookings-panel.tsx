@@ -1,69 +1,69 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/components/auth/auth-provider';
-import { EmptyState } from '@/components/ui/empty-state';
-import { LiveTripLocation } from '@/components/bookings/live-trip-location';
-import { PageHeader } from '@/components/ui/page-header';
-import { Pill } from '@/components/ui/pill';
-import { PageShell, cardClass } from '@/components/ui/surface';
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth/auth-provider";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LiveTripLocation } from "@/components/bookings/live-trip-location";
+import { BookingWaitingPoint } from "@/components/bookings/booking-waiting-point";
+
+import { PageHeader } from "@/components/ui/page-header";
+import { Pill } from "@/components/ui/pill";
+import { PageShell, cardClass } from "@/components/ui/surface";
 import {
   approveBooking,
   cancelBooking,
   declineBooking,
   getDriverBookings,
   getMyBookings,
-} from '@/lib/api/bookings';
-import { createOrGetConversation } from '@/lib/api/conversations';
-import { createPayment } from '@/lib/api/payments';
-import { createReview } from '@/lib/api/reviews';
+} from "@/lib/api/bookings";
+import { createOrGetConversation } from "@/lib/api/conversations";
+import { createPayment } from "@/lib/api/payments";
+import { createReview } from "@/lib/api/reviews";
 import type {
   Booking,
   BookingPaymentStatus,
   BookingStatus,
-} from '@/lib/api/types';
-import { isDriver } from '@/lib/api/schemas/auth';
-import { formatDateTime, formatKobo } from '@/lib/format';
+} from "@/lib/api/types";
+import { isDriver } from "@/lib/api/schemas/auth";
+import { formatDateTime, formatKobo } from "@/lib/format";
 
-type View = 'passenger' | 'driver';
+type View = "passenger" | "driver";
 
 const statusLabels: Record<BookingStatus, string> = {
-  PENDING_DRIVER_APPROVAL: 'Awaiting driver',
-  PENDING_PAYMENT: 'Awaiting payment',
-  CONFIRMED: 'Confirmed',
-  IN_PROGRESS: 'In progress',
-  COMPLETED: 'Completed',
-  CANCELLED: 'Cancelled',
-  EXPIRED: 'Expired',
-  DECLINED: 'Declined',
-  NO_SHOW: 'No show',
+  PENDING_DRIVER_APPROVAL: "Awaiting driver",
+  PENDING_PAYMENT: "Awaiting payment",
+  CONFIRMED: "Confirmed",
+  IN_PROGRESS: "In progress",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  EXPIRED: "Expired",
+  DECLINED: "Declined",
+  NO_SHOW: "No show",
 };
 
-const statusTones: Record<
-  BookingStatus,
-  'amber' | 'green' | 'muted' | 'red'
-> = {
-  PENDING_DRIVER_APPROVAL: 'amber',
-  PENDING_PAYMENT: 'amber',
-  CONFIRMED: 'green',
-  IN_PROGRESS: 'green',
-  COMPLETED: 'muted',
-  CANCELLED: 'red',
-  EXPIRED: 'muted',
-  DECLINED: 'red',
-  NO_SHOW: 'red',
-};
+const statusTones: Record<BookingStatus, "amber" | "green" | "muted" | "red"> =
+  {
+    PENDING_DRIVER_APPROVAL: "amber",
+    PENDING_PAYMENT: "amber",
+    CONFIRMED: "green",
+    IN_PROGRESS: "green",
+    COMPLETED: "muted",
+    CANCELLED: "red",
+    EXPIRED: "muted",
+    DECLINED: "red",
+    NO_SHOW: "red",
+  };
 
 const paymentLabels: Record<BookingPaymentStatus, string> = {
-  NOT_REQUIRED: 'No payment needed',
-  UNPAID: 'Unpaid',
-  PENDING: 'Payment pending',
-  PAID: 'Paid',
-  FAILED: 'Payment failed',
-  REFUNDED: 'Refunded',
-  PARTIALLY_REFUNDED: 'Partly refunded',
+  NOT_REQUIRED: "No payment needed",
+  UNPAID: "Unpaid",
+  PENDING: "Payment pending",
+  PAID: "Paid",
+  FAILED: "Payment failed",
+  REFUNDED: "Refunded",
+  PARTIALLY_REFUNDED: "Partly refunded",
 };
 
 function routeLabel(booking: Booking) {
@@ -78,7 +78,7 @@ function routeLabel(booking: Booking) {
 export function BookingsPanel() {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const [view, setView] = useState<View>('passenger');
+  const [view, setView] = useState<View>("passenger");
   const [mine, setMine] = useState<Booking[]>([]);
   const [asDriver, setAsDriver] = useState<Booking[]>([]);
   const [fetching, setFetching] = useState(true);
@@ -86,11 +86,11 @@ export function BookingsPanel() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState('');
+  const [comment, setComment] = useState("");
   const [reviewed, setReviewed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!loading && !user) router.replace('/login?next=/bookings');
+    if (!loading && !user) router.replace("/login?next=/bookings");
   }, [loading, user, router]);
 
   const load = useCallback(async () => {
@@ -103,18 +103,18 @@ export function BookingsPanel() {
       getDriverBookings(),
     ]);
 
-    if (passengerResult.status === 'fulfilled') {
+    if (passengerResult.status === "fulfilled") {
       setMine(passengerResult.value.items);
     } else {
       setMine([]);
       setError(
         passengerResult.reason instanceof Error
           ? passengerResult.reason.message
-          : 'Could not load your bookings',
+          : "Could not load your bookings",
       );
     }
 
-    if (driverResult.status === 'fulfilled') {
+    if (driverResult.status === "fulfilled") {
       setAsDriver(driverResult.value.items);
     } else {
       setAsDriver([]);
@@ -127,14 +127,14 @@ export function BookingsPanel() {
     if (user) void load();
   }, [user, load]);
 
-  const bookings = view === 'passenger' ? mine : asDriver;
+  const bookings = view === "passenger" ? mine : asDriver;
 
   function requireReason(message: string): string | null {
     const value = window.prompt(message);
     if (value === null) return null;
     const trimmed = value.trim();
     if (trimmed.length < 3) {
-      setError('Please give a reason of at least 3 characters.');
+      setError("Please give a reason of at least 3 characters.");
       return null;
     }
     return trimmed;
@@ -150,7 +150,7 @@ export function BookingsPanel() {
       setError(
         actionError instanceof Error
           ? actionError.message
-          : 'Could not approve that booking',
+          : "Could not approve that booking",
       );
     } finally {
       setBusyId(null);
@@ -158,7 +158,7 @@ export function BookingsPanel() {
   }
 
   async function handleDecline(bookingId: string) {
-    const reason = requireReason('Why are you declining this booking?');
+    const reason = requireReason("Why are you declining this booking?");
     if (!reason) return;
     setBusyId(bookingId);
     setError(null);
@@ -169,7 +169,7 @@ export function BookingsPanel() {
       setError(
         actionError instanceof Error
           ? actionError.message
-          : 'Could not decline that booking',
+          : "Could not decline that booking",
       );
     } finally {
       setBusyId(null);
@@ -177,7 +177,7 @@ export function BookingsPanel() {
   }
 
   async function handleCancel(bookingId: string) {
-    const reason = window.prompt('Reason for cancelling (optional)');
+    const reason = window.prompt("Reason for cancelling (optional)");
     if (reason === null) return;
     setBusyId(bookingId);
     setError(null);
@@ -188,7 +188,7 @@ export function BookingsPanel() {
       setError(
         actionError instanceof Error
           ? actionError.message
-          : 'Could not cancel that booking',
+          : "Could not cancel that booking",
       );
     } finally {
       setBusyId(null);
@@ -208,7 +208,7 @@ export function BookingsPanel() {
       setError(
         paymentError instanceof Error
           ? paymentError.message
-          : 'Could not start that payment',
+          : "Could not start that payment",
       );
       setBusyId(null);
     }
@@ -224,7 +224,7 @@ export function BookingsPanel() {
       setError(
         messageError instanceof Error
           ? messageError.message
-          : 'Could not open a conversation',
+          : "Could not open a conversation",
       );
       setBusyId(null);
     }
@@ -241,13 +241,13 @@ export function BookingsPanel() {
       });
       setReviewed((current) => new Set(current).add(bookingId));
       setReviewing(null);
-      setComment('');
+      setComment("");
       setRating(5);
     } catch (reviewError) {
       setError(
         reviewError instanceof Error
           ? reviewError.message
-          : 'Could not submit that review',
+          : "Could not submit that review",
       );
     } finally {
       setBusyId(null);
@@ -276,12 +276,12 @@ export function BookingsPanel() {
       <div className="mb-5 flex w-fit gap-1 rounded-xl border border-[#f1e9dc] bg-[#fbf7ef] p-1 max-[760px]:w-full">
         <button
           className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[10px] font-bold transition-colors ${
-            view === 'passenger'
-              ? 'bg-[#f9bd3f] text-[#392616] shadow-[0_2px_5px_rgba(99,61,12,0.1)]'
-              : 'text-[#807364] hover:text-[#392616]'
+            view === "passenger"
+              ? "bg-[#f9bd3f] text-[#392616] shadow-[0_2px_5px_rgba(99,61,12,0.1)]"
+              : "text-[#807364] hover:text-[#392616]"
           }`}
           type="button"
-          onClick={() => setView('passenger')}
+          onClick={() => setView("passenger")}
         >
           As passenger
           <span className="rounded-full bg-black/5 px-1.5 py-0.5 text-[9px]">
@@ -291,12 +291,12 @@ export function BookingsPanel() {
         {showDriverTab ? (
           <button
             className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[10px] font-bold transition-colors ${
-              view === 'driver'
-                ? 'bg-[#f9bd3f] text-[#392616] shadow-[0_2px_5px_rgba(99,61,12,0.1)]'
-                : 'text-[#807364] hover:text-[#392616]'
+              view === "driver"
+                ? "bg-[#f9bd3f] text-[#392616] shadow-[0_2px_5px_rgba(99,61,12,0.1)]"
+                : "text-[#807364] hover:text-[#392616]"
             }`}
             type="button"
-            onClick={() => setView('driver')}
+            onClick={() => setView("driver")}
           >
             As driver
             <span className="rounded-full bg-black/5 px-1.5 py-0.5 text-[9px]">
@@ -307,7 +307,10 @@ export function BookingsPanel() {
       </div>
 
       {error ? (
-        <p className="mb-4 rounded-xl border border-[#efd3c9] bg-[#fff4ef] px-4 py-3 text-[12px] font-semibold text-[#a53b2e]" role="alert">
+        <p
+          className="mb-4 rounded-xl border border-[#efd3c9] bg-[#fff4ef] px-4 py-3 text-[12px] font-semibold text-[#a53b2e]"
+          role="alert"
+        >
           {error}
         </p>
       ) : null}
@@ -318,51 +321,65 @@ export function BookingsPanel() {
         </div>
       ) : bookings.length === 0 ? (
         <EmptyState
-          title={view === 'passenger' ? 'No bookings yet' : 'No driver requests yet'}
-          description={
-            view === 'passenger'
-              ? 'Reserve a seat on a ride and it will appear here with its approval and payment state.'
-              : 'When a passenger books one of your published rides, the request will land here for approval.'
+          title={
+            view === "passenger" ? "No bookings yet" : "No driver requests yet"
           }
-          action={{ href: view === 'passenger' ? '/rides' : '/driver', label: view === 'passenger' ? 'Find a ride' : 'Driver hub' }}
+          description={
+            view === "passenger"
+              ? "Reserve a seat on a ride and it will appear here with its approval and payment state."
+              : "When a passenger books one of your published rides, the request will land here for approval."
+          }
+          action={{
+            href: view === "passenger" ? "/rides" : "/driver",
+            label: view === "passenger" ? "Find a ride" : "Driver hub",
+          }}
         />
       ) : (
         <ul className="m-0 grid list-none gap-4 p-0">
           {bookings.map((booking) => {
             const route = routeLabel(booking);
             const busy = busyId === booking.id;
-            const isPassenger = view === 'passenger';
+            const isPassenger = view === "passenger";
             const canApprove =
-              !isPassenger && booking.status === 'PENDING_DRIVER_APPROVAL';
+              !isPassenger && booking.status === "PENDING_DRIVER_APPROVAL";
             const canCancel = isPassenger
-              ? ['PENDING_DRIVER_APPROVAL', 'PENDING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS'].includes(
-                  booking.status,
-                )
-              : ['PENDING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS'].includes(
+              ? [
+                  "PENDING_DRIVER_APPROVAL",
+                  "PENDING_PAYMENT",
+                  "CONFIRMED",
+                  "IN_PROGRESS",
+                ].includes(booking.status)
+              : ["PENDING_PAYMENT", "CONFIRMED", "IN_PROGRESS"].includes(
                   booking.status,
                 );
-            const canPay =
-              isPassenger && booking.status === 'PENDING_PAYMENT';
+            const canPay = isPassenger && booking.status === "PENDING_PAYMENT";
             const canReview =
-              booking.status === 'COMPLETED' && !reviewed.has(booking.id);
+              booking.status === "COMPLETED" && !reviewed.has(booking.id);
 
             return (
               <li className={`${cardClass} p-5`} key={booking.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="m-0 font-display text-[17px] font-bold tracking-[-0.5px] text-[#33251a]">
-                      {route.from} <span className="text-[#b8a78f]">→</span> {route.to}
+                      {route.from} <span className="text-[#b8a78f]">→</span>{" "}
+                      {route.to}
                     </h2>
                     <p className="mb-0 mt-1 text-[10px] font-semibold uppercase tracking-[0.8px] text-[#b3a593]">
                       {booking.reference}
-                      {route.departure ? ` · ${formatDateTime(route.departure)}` : ''}
+                      {route.departure
+                        ? ` · ${formatDateTime(route.departure)}`
+                        : ""}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Pill tone={statusTones[booking.status]}>
                       {statusLabels[booking.status]}
                     </Pill>
-                    <Pill tone={booking.paymentStatus === 'PAID' ? 'green' : 'muted'}>
+                    <Pill
+                      tone={
+                        booking.paymentStatus === "PAID" ? "green" : "muted"
+                      }
+                    >
                       {paymentLabels[booking.paymentStatus]}
                     </Pill>
                   </div>
@@ -395,31 +412,39 @@ export function BookingsPanel() {
                   </div>
                   <div>
                     <dt className="m-0 text-[9px] font-bold uppercase tracking-[1px] text-[#b3a593]">
-                      {isPassenger ? 'Driver' : 'Passenger'}
+                      {isPassenger ? "Driver" : "Passenger"}
                     </dt>
                     <dd className="m-0 font-semibold text-[#594a3a]">
                       {isPassenger
                         ? booking.rideOffer?.driverId
-                          ? 'Your driver'
-                          : '—'
+                          ? "Your driver"
+                          : "—"
                         : booking.passenger
                           ? [
                               booking.passenger.profile?.firstName,
                               booking.passenger.profile?.lastName,
                             ]
                               .filter(Boolean)
-                              .join(' ') ||
+                              .join(" ") ||
                             booking.passenger.phone ||
-                            'Passenger'
-                          : '—'}
+                            "Passenger"
+                          : "—"}
                     </dd>
                   </div>
                 </dl>
 
                 {isPassenger &&
-                booking.status === 'IN_PROGRESS' &&
+                booking.status === "IN_PROGRESS" &&
                 booking.rideOfferId ? (
                   <LiveTripLocation rideOfferId={booking.rideOfferId} />
+                ) : null}
+
+                {isPassenger &&
+                booking.rideOfferId &&
+                ["CONFIRMED", "PENDING_PAYMENT", "IN_PROGRESS"].includes(
+                  booking.status,
+                ) ? (
+                  <BookingWaitingPoint rideOfferId={booking.rideOfferId} />
                 ) : null}
 
                 {booking.cancellationReason ? (
@@ -445,7 +470,9 @@ export function BookingsPanel() {
                         <select
                           className="ml-2 rounded-lg border border-[#ece3d7] bg-[#fffefa] px-2 py-1 text-[11px] font-semibold text-[#3b2a1c]"
                           value={rating}
-                          onChange={(event) => setRating(Number(event.target.value))}
+                          onChange={(event) =>
+                            setRating(Number(event.target.value))
+                          }
                         >
                           {[5, 4, 3, 2, 1].map((value) => (
                             <option key={value} value={value}>
@@ -466,7 +493,7 @@ export function BookingsPanel() {
                         type="submit"
                         disabled={busy}
                       >
-                        {busy ? 'Sending…' : 'Submit review'}
+                        {busy ? "Sending…" : "Submit review"}
                       </button>
                       <button
                         className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[#e8e0d5] px-3 text-[10px] font-bold text-[#6f604f]"
@@ -488,7 +515,7 @@ export function BookingsPanel() {
                         onClick={() => handleApprove(booking.id)}
                         disabled={busy}
                       >
-                        {busy ? 'Working…' : 'Approve booking'}
+                        {busy ? "Working…" : "Approve booking"}
                       </button>
                       <button
                         className="inline-flex min-h-9 items-center justify-center rounded-[10px] border border-[#efd3c9] bg-transparent px-3.5 text-[10px] font-bold text-[#a53b2e] transition-colors hover:bg-[#fff4ef] disabled:opacity-60"
@@ -508,7 +535,7 @@ export function BookingsPanel() {
                       onClick={() => handlePay(booking.id)}
                       disabled={busy}
                     >
-                      {busy ? 'Opening…' : 'Pay now'}
+                      {busy ? "Opening…" : "Pay now"}
                     </button>
                   ) : null}
 
@@ -538,7 +565,7 @@ export function BookingsPanel() {
                       type="button"
                       onClick={() => {
                         setReviewing(booking.id);
-                        setComment('');
+                        setComment("");
                         setRating(5);
                       }}
                     >

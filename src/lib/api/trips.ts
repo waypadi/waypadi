@@ -9,6 +9,7 @@ import { apiClient } from "./client";
 import { endpoints } from "./endpoints";
 import type {
   Booking,
+  DetourEvaluation,
   GeoLineString,
   GeoPoint,
   Paginated,
@@ -56,6 +57,11 @@ export type RideOfferSearchParams = {
   radiusM?: number;
   limit?: number;
   cursor?: string;
+  pickupLat?: number;
+  pickupLng?: number;
+  dropoffLat?: number;
+  dropoffLng?: number;
+  corridorRadiusM?: number;
 };
 
 export type ListMyRideOffersParams = {
@@ -94,6 +100,23 @@ export function listMyRideOffers(
 
 export function getRideOffer(id: string): Promise<RideOffer> {
   return apiClient.get<RideOffer>(endpoints.rideOffers.detail(id));
+}
+
+export function evaluateRideDetour(
+  id: string,
+  input: {
+    pickupLat: number;
+    pickupLng: number;
+    dropoffLat: number;
+    dropoffLng: number;
+    corridorRadiusM?: number;
+    maxDetourSeconds?: number;
+  },
+): Promise<DetourEvaluation> {
+  return apiClient.post<DetourEvaluation>(
+    endpoints.rideOffers.detour(id),
+    input,
+  );
 }
 
 export function createRideOffer(
@@ -154,6 +177,23 @@ export function getRideOfferLocation(
   return apiClient.get<RideLiveLocation | null>(
     endpoints.rideOffers.location(id),
   );
+}
+
+export function setRideOfferWaitingPoint(
+  id: string,
+  input: {
+    label: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+    note?: string;
+  },
+): Promise<RideOffer> {
+  return apiClient.put<RideOffer>(endpoints.rideOffers.waitingPoint(id), input);
+}
+
+export function clearRideOfferWaitingPoint(id: string): Promise<RideOffer> {
+  return apiClient.delete<RideOffer>(endpoints.rideOffers.waitingPoint(id));
 }
 
 export function listRideOfferBookings(id: string): Promise<Paginated<Booking>> {

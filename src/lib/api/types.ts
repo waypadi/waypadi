@@ -44,6 +44,24 @@ export type GeoLineString = {
   coordinates: [number, number][];
 };
 
+export type WaitingPoint = {
+  label: string;
+  address: string;
+  point: GeoPoint;
+  note: string | null;
+  updatedAt: string;
+};
+
+export type DetourEvaluation = {
+  accepted: boolean;
+  detourSeconds: number;
+  maxDetourSeconds: number;
+  baselineDurationS: number;
+  routeDurationS: number;
+  routeDistanceM: number;
+  route: GeoLineString;
+};
+
 export type RideOfferVehicle = {
   id: string;
   make: string;
@@ -89,6 +107,7 @@ export type RideOffer = {
   bookingPolicy: "APPROVAL" | "INSTANT";
   status: RideOfferStatus;
   notes: string | null;
+  waitingPoint?: WaitingPoint | null;
   version: number;
   publishedAt: string | null;
   cancelledAt: string | null;
@@ -118,6 +137,8 @@ export type RideOfferSearchResult = {
     RideOfferVehicle,
     "make" | "model" | "year" | "color" | "seatCapacity"
   > | null;
+
+  waitingPoint?: WaitingPoint | null;
 };
 
 export type RideLiveLocation = {

@@ -90,7 +90,7 @@ export function AccountMenu() {
 
       {open ? (
         <div
-          className="absolute right-0 top-[calc(100%+8px)] z-50 w-[228px] overflow-hidden rounded-2xl border border-[#eee1d1] bg-paper shadow-[0_18px_44px_rgba(72,48,20,0.16)]"
+          className="absolute right-0 top-[calc(100%+8px)] z-50 w-[228px] overflow-hidden rounded-2xl border border-[#eee1d1] bg-paper shadow-[0_18px_44px_rgba(72,48,20,0.16)] animate-scale-in"
           role="menu"
         >
           <div className="border-b border-[#f0e7da] px-3.5 py-3">

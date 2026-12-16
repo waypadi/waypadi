@@ -13,6 +13,15 @@ import { formatDateTime } from '@/lib/format';
 type TextDrafts = Record<string, string>;
 type BoolDrafts = Record<string, boolean>;
 
+type ConfigSettingsPanelProps = {
+  /** Restrict the panel to these keys, in their original groups. */
+  keys?: readonly string[];
+  /** Expand every visible group on first load. */
+  expandAll?: boolean;
+  /** Empty-state copy when the filter returns nothing. */
+  emptyMessage?: string;
+};
+
 function textValue(setting: AdminConfigSetting): string {
   if (setting.type === 'string_list') {
     return Array.isArray(setting.value) ? setting.value.join(', ') : '';
@@ -89,7 +98,11 @@ function readOnlyValue(setting: AdminConfigSetting): string {
   return String(setting.value);
 }
 
-export function ConfigSettingsPanel() {
+export function ConfigSettingsPanel({
+  keys,
+  expandAll = false,
+  emptyMessage,
+}: ConfigSettingsPanelProps = {}) {
   const [data, setData] = useState<AdminConfigSettings | null>(null);
   const [text, setText] = useState<TextDrafts>({});
   const [bools, setBools] = useState<BoolDrafts>({});
@@ -111,12 +124,15 @@ export function ConfigSettingsPanel() {
       if (resetOpen) {
         setOpenGroups(
           Object.fromEntries(
-            view.groups.map((group, index) => [group.id, index < 2]),
+            view.groups.map((group, index) => [
+              group.id,
+              expandAll || index < 2,
+            ]),
           ),
         );
       }
     },
-    [],
+    [expandAll],
   );
 
   const load = useCallback(async () => {
@@ -193,12 +209,14 @@ export function ConfigSettingsPanel() {
   const groups = useMemo(() => {
     if (!data) return [];
     const needle = query.trim().toLowerCase();
+    const allowed = keys ? new Set(keys) : null;
     return data.groups
       .map((group) => ({
         ...group,
         settings: data.settings.filter(
           (setting) =>
             setting.group === group.id &&
+            (!allowed || allowed.has(setting.key)) &&
             (!needle ||
               setting.key.toLowerCase().includes(needle) ||
               setting.label.toLowerCase().includes(needle) ||
@@ -206,7 +224,7 @@ export function ConfigSettingsPanel() {
         ),
       }))
       .filter((group) => group.settings.length > 0);
-  }, [data, query]);
+  }, [data, keys, query]);
 
   return (
     <div>
@@ -483,7 +501,7 @@ export function ConfigSettingsPanel() {
 
       {!loading && data && groups.length === 0 ? (
         <p className="rounded-2xl border border-[#efe5d7] bg-paper px-4 py-6 text-center text-[12px] text-[#857767]">
-          No configuration keys match “{query}”.
+          {emptyMessage ?? `No configuration keys match “${query}”.`}
         </p>
       ) : null}
     </div>

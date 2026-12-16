@@ -1,29 +1,29 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useAuth } from '@/components/auth/auth-provider';
-import { Field, SelectInput, TextArea, TextInput } from '@/components/ui/field';
-import { GoogleMapsPreview } from '@/components/ui/google-maps-preview';
-import { LocationInput } from '@/components/ui/location-input';
-import { Notice } from '@/components/ui/notice';
-import { cardClass } from '@/components/ui/surface';
-import { getDriverEligibility, getMyVehicles } from '@/lib/api/drivers';
-import { describeApiError } from '@/lib/api/errors';
-import { submitRequestOffer } from '@/lib/api/route-requests';
+import Link from "next/link";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { Field, SelectInput, TextArea, TextInput } from "@/components/ui/field";
+import { RoutePicker } from "@/components/ui/route-picker";
+import { LocationInput } from "@/components/ui/location-input";
+import { Notice } from "@/components/ui/notice";
+import { cardClass } from "@/components/ui/surface";
+import { getDriverEligibility, getMyVehicles } from "@/lib/api/drivers";
+import { describeApiError } from "@/lib/api/errors";
+import { submitRequestOffer } from "@/lib/api/route-requests";
 import {
   createRideOffer,
   publishRideOffer,
   type CreateRideOfferInput,
-} from '@/lib/api/trips';
+} from "@/lib/api/trips";
 import type {
   DriverEligibility,
   Place,
   RideOffer,
   RideRequest,
   Vehicle,
-} from '@/lib/api/types';
-import { lagosDateAt, lagosInputFromInstant } from '@/lib/format';
+} from "@/lib/api/types";
+import { lagosDateAt, lagosInputFromInstant } from "@/lib/format";
 
 type OfferFormProps = {
   minDeparture: string;
@@ -36,28 +36,31 @@ type PublishResult = {
 };
 
 const reasonLabels: Record<string, string> = {
-  DRIVER_PROFILE_NOT_FOUND: 'Complete your driver application',
-  DRIVER_NOT_APPROVED: 'Your driver application is still under review',
-  ACCOUNT_INACTIVE: 'Your account is not active',
-  DRIVER_LICENSE_EXPIRED: 'Your driver licence has expired',
-  DRIVER_DOCUMENTS_INCOMPLETE: 'Upload every required driver document',
-  NO_APPROVED_VEHICLE: 'Add a vehicle and wait for approval',
-  VEHICLE_NOT_ELIGIBLE: 'That vehicle is not approved',
+  DRIVER_PROFILE_NOT_FOUND: "Complete your driver application",
+  DRIVER_NOT_APPROVED: "Your driver application is still under review",
+  ACCOUNT_INACTIVE: "Your account is not active",
+  DRIVER_LICENSE_EXPIRED: "Your driver licence has expired",
+  DRIVER_DOCUMENTS_INCOMPLETE: "Upload every required driver document",
+  NO_APPROVED_VEHICLE: "Add a vehicle and wait for approval",
+  VEHICLE_NOT_ELIGIBLE: "That vehicle is not approved",
 };
 
 function requestPlace(
   request: RideRequest,
-  endpoint: 'origin' | 'destination',
+  endpoint: "origin" | "destination",
 ): Place {
   return {
     id: `${endpoint}-${request.id}`,
     serviceAreaId: request.serviceAreaId,
-    name: endpoint === 'origin' ? request.originLabel : request.destinationLabel,
+    name:
+      endpoint === "origin" ? request.originLabel : request.destinationLabel,
     address:
-      endpoint === 'origin' ? request.originAddress : request.destinationAddress,
+      endpoint === "origin"
+        ? request.originAddress
+        : request.destinationAddress,
     landmark: null,
-    location: endpoint === 'origin' ? request.origin : request.destination,
-    source: 'ride_request',
+    location: endpoint === "origin" ? request.origin : request.destination,
+    source: "ride_request",
     distanceM: 0,
   };
 }
@@ -70,16 +73,18 @@ function toApiInstant(value: string): string {
 export function OfferForm({ minDeparture, request }: OfferFormProps) {
   const { user, loading: authLoading } = useAuth();
 
-  const [eligibility, setEligibility] = useState<DriverEligibility | null>(null);
+  const [eligibility, setEligibility] = useState<DriverEligibility | null>(
+    null,
+  );
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [setupLoading, setSetupLoading] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
 
   const [origin, setOrigin] = useState<Place | null>(
-    request ? requestPlace(request, 'origin') : null,
+    request ? requestPlace(request, "origin") : null,
   );
   const [destination, setDestination] = useState<Place | null>(
-    request ? requestPlace(request, 'destination') : null,
+    request ? requestPlace(request, "destination") : null,
   );
   const [departureAt, setDepartureAt] = useState(
     request
@@ -89,16 +94,16 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
   const [fareNaira, setFareNaira] = useState(
     request?.budgetPerSeatKobo
       ? String(Math.round(request.budgetPerSeatKobo / 100))
-      : '',
+      : "",
   );
   const [seatsTotal, setSeatsTotal] = useState(
     request ? Math.min(request.seatsNeeded, 8) : 3,
   );
-  const [bookingPolicy, setBookingPolicy] = useState<'APPROVAL' | 'INSTANT'>(
-    'APPROVAL',
+  const [bookingPolicy, setBookingPolicy] = useState<"APPROVAL" | "INSTANT">(
+    "APPROVAL",
   );
-  const [notes, setNotes] = useState('');
-  const [vehicleId, setVehicleId] = useState('');
+  const [notes, setNotes] = useState("");
+  const [vehicleId, setVehicleId] = useState("");
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,31 +126,31 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
       .then(([eligibilityResult, vehiclesResult]) => {
         if (cancelled) return;
 
-        if (eligibilityResult.status === 'fulfilled') {
+        if (eligibilityResult.status === "fulfilled") {
           setEligibility(eligibilityResult.value);
         } else {
           setEligibility(null);
           setSetupError(
             describeApiError(
               eligibilityResult.reason,
-              'Could not check your driver account.',
+              "Could not check your driver account.",
             ),
           );
         }
 
-        if (vehiclesResult.status === 'fulfilled') {
+        if (vehiclesResult.status === "fulfilled") {
           const approved = vehiclesResult.value.filter(
-            (vehicle) => vehicle.status === 'approved',
+            (vehicle) => vehicle.status === "approved",
           );
           setVehicles(approved);
-          setVehicleId((current) => current || approved[0]?.id || '');
+          setVehicleId((current) => current || approved[0]?.id || "");
         } else {
           setVehicles([]);
-          if (eligibilityResult.status === 'fulfilled') {
+          if (eligibilityResult.status === "fulfilled") {
             setSetupError(
               describeApiError(
                 vehiclesResult.reason,
-                'Could not load your vehicles.',
+                "Could not load your vehicles.",
               ),
             );
           }
@@ -176,21 +181,23 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
     setDraftId(null);
 
     if (!origin || !destination) {
-      setError('Choose both the pickup point and the destination from the list.');
+      setError(
+        "Choose both the pickup point and the destination from the list.",
+      );
       return;
     }
     if (!vehicleId) {
-      setError('Choose the vehicle you will drive.');
+      setError("Choose the vehicle you will drive.");
       return;
     }
     if (!departureAt) {
-      setError('Choose a departure time.');
+      setError("Choose a departure time.");
       return;
     }
 
     const fare = Number(fareNaira);
     if (!Number.isFinite(fare) || fare < 0) {
-      setError('Enter a valid fare per seat.');
+      setError("Enter a valid fare per seat.");
       return;
     }
 
@@ -225,7 +232,7 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
         setError(
           `Your ride was saved as a draft but could not be published: ${describeApiError(
             publishError,
-            'please try again from your driver trips page.',
+            "please try again from your driver trips page.",
           )}`,
         );
         return;
@@ -248,14 +255,14 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
         } catch (offerError) {
           warning = `Your ride is live, but the offer to the rider did not go through: ${describeApiError(
             offerError,
-            'please try again from the requests page.',
+            "please try again from the requests page.",
           )}`;
         }
       }
 
       setResult({ ride: published, warning });
     } catch (createError) {
-      setError(describeApiError(createError, 'Could not create that ride.'));
+      setError(describeApiError(createError, "Could not create that ride."));
     } finally {
       setBusy(false);
     }
@@ -322,17 +329,17 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
           Only approved drivers with an approved vehicle can publish seats.
         </p>
         <ul className="m-0 grid list-none gap-1.5 p-0 text-[11px] text-[#786b5d]">
-          {(reasons.length > 0
-            ? reasons
-            : ['NO_APPROVED_VEHICLE']
-          ).map((reason) => (
-            <li
-              className="rounded-lg border border-[#f1e8db] bg-[#fbf7ef] px-3 py-2"
-              key={reason}
-            >
-              {reasonLabels[reason] ?? reason.replaceAll('_', ' ').toLowerCase()}
-            </li>
-          ))}
+          {(reasons.length > 0 ? reasons : ["NO_APPROVED_VEHICLE"]).map(
+            (reason) => (
+              <li
+                className="rounded-lg border border-[#f1e8db] bg-[#fbf7ef] px-3 py-2"
+                key={reason}
+              >
+                {reasonLabels[reason] ??
+                  reason.replaceAll("_", " ").toLowerCase()}
+              </li>
+            ),
+          )}
         </ul>
         <Link
           className="inline-flex min-h-11 w-fit items-center justify-center rounded-[11px] bg-amber px-4 text-[11px] font-bold text-[#322112] transition-colors hover:bg-[#ffc447]"
@@ -355,9 +362,7 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
           Riders can now reserve a seat.
         </p>
 
-        {result.warning ? (
-          <Notice tone="info">{result.warning}</Notice>
-        ) : null}
+        {result.warning ? <Notice tone="info">{result.warning}</Notice> : null}
 
         <div className="flex flex-wrap gap-2">
           <Link
@@ -397,15 +402,17 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
           selected={destination}
           onSelect={setDestination}
         />
-        {origin && destination ? (
-          <div className="min-[700px]:col-span-2">
-            <GoogleMapsPreview
-              destination={destination.location}
-              origin={origin.location}
-              title="Route preview"
-            />
-          </div>
-        ) : null}
+        <div className="min-[700px]:col-span-2">
+          <RoutePicker
+            origin={origin}
+            destination={destination}
+            title="Route preview"
+            onChange={(which, place) => {
+              if (which === "origin") setOrigin(place);
+              else setDestination(place);
+            }}
+          />
+        </div>
 
         <Field label="Takeoff time">
           <TextInput
@@ -439,7 +446,7 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
             {Array.from({ length: maxSeats }, (_, index) => index + 1).map(
               (seats) => (
                 <option key={seats} value={seats}>
-                  {seats === 1 ? '1 seat' : `${seats} seats`}
+                  {seats === 1 ? "1 seat" : `${seats} seats`}
                 </option>
               ),
             )}
@@ -462,7 +469,7 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
           <SelectInput
             value={bookingPolicy}
             onChange={(event) =>
-              setBookingPolicy(event.target.value as 'APPROVAL' | 'INSTANT')
+              setBookingPolicy(event.target.value as "APPROVAL" | "INSTANT")
             }
           >
             <option value="APPROVAL">Approve every booking request</option>
@@ -495,8 +502,11 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
 
       {draftId ? (
         <p className="mt-2 text-[10px] text-[#9a8b79]">
-          Find the draft on your{' '}
-          <Link className="font-bold text-[#8a5a1c] underline" href="/driver/trips">
+          Find the draft on your{" "}
+          <Link
+            className="font-bold text-[#8a5a1c] underline"
+            href="/driver/trips"
+          >
             driver trips page
           </Link>
           .
@@ -509,13 +519,13 @@ export function OfferForm({ minDeparture, request }: OfferFormProps) {
           disabled={busy}
           type="submit"
         >
-          {busy ? 'Publishing ride…' : 'Publish ride'}
+          {busy ? "Publishing ride…" : "Publish ride"}
           {!busy ? <span aria-hidden="true">→</span> : null}
         </button>
         <p className="m-0 text-[10px] text-[#9a8b79]">
           {request
-            ? 'The rider receives an offer as soon as the ride is live.'
-            : 'You can be reached by riders who book a seat.'}
+            ? "The rider receives an offer as soon as the ride is live."
+            : "You can be reached by riders who book a seat."}
         </p>
       </div>
     </form>

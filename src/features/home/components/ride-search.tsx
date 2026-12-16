@@ -11,6 +11,7 @@ export function RideSearch() {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
   const [minimumDate, setMinimumDate] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     const now = new Date();
@@ -26,6 +27,7 @@ export function RideSearch() {
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
 
+    setSubmitting(true);
     const formData = new FormData(form);
     const params = new URLSearchParams();
     if (origin.trim()) params.set("origin", origin.trim());
@@ -223,7 +225,7 @@ export function RideSearch() {
         </label>
 
         <Button
-          className="min-h-12 w-full gap-2 whitespace-nowrap rounded-xl px-4 text-[12px] sm:col-span-2 lg:col-span-1 lg:col-start-6 lg:row-start-1 lg:self-stretch"
+          className={`min-h-12 w-full gap-2 whitespace-nowrap rounded-xl px-4 text-[12px] sm:col-span-2 lg:col-span-1 lg:col-start-6 lg:row-start-1 lg:self-stretch${submitting ? ' animate-pulse opacity-80' : ''}`}
           type="submit"
         >
           {mode === "rides" ? "Search rides" : "Post a request"}{" "}
@@ -235,7 +237,7 @@ export function RideSearch() {
         <span className="font-semibold">Popular:</span>
         {POPULAR_ROUTES.map((route) => (
           <a
-            className="text-[#6f5740] underline decoration-[#d9c1a0] underline-offset-[3px]"
+            className="text-[#6f5740] underline decoration-[#d9c1a0] underline-offset-[3px] transition-colors hover:text-[#d87819]"
             key={route.label}
             href="#find"
             onClick={(event) => {

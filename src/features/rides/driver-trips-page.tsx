@@ -1,49 +1,46 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '@/components/auth/auth-provider';
-import { EmptyState } from '@/components/ui/empty-state';
-import { LiveLocationSharing } from '@/components/driver/live-location-sharing';
-import { Notice } from '@/components/ui/notice';
-import { PageHeader } from '@/components/ui/page-header';
-import { Pill } from '@/components/ui/pill';
-import { PageShell, cardClass } from '@/components/ui/surface';
-import { describeApiError } from '@/lib/api/errors';
-import { isDriver } from '@/lib/api/schemas/auth';
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LiveLocationSharing } from "@/components/driver/live-location-sharing";
+import { WaitingPointEditor } from "@/components/driver/waiting-point-editor";
+import { Notice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Pill } from "@/components/ui/pill";
+import { PageShell, cardClass } from "@/components/ui/surface";
+import { describeApiError } from "@/lib/api/errors";
+import { isDriver } from "@/lib/api/schemas/auth";
 import {
   cancelRideOffer,
   completeRideOffer,
   listMyRideOffers,
   publishRideOffer,
   startRideOffer,
-} from '@/lib/api/trips';
-import type { RideOffer, RideOfferStatus } from '@/lib/api/types';
-import {
-  formatInstantDeparture,
-  formatKobo,
-  seatsLabel,
-} from '@/lib/format';
+} from "@/lib/api/trips";
+import type { RideOffer, RideOfferStatus } from "@/lib/api/types";
+import { formatInstantDeparture, formatKobo, seatsLabel } from "@/lib/format";
 
 const statusLabels: Record<RideOfferStatus, string> = {
-  DRAFT: 'Draft',
-  PUBLISHED: 'Published',
-  IN_PROGRESS: 'In progress',
-  COMPLETED: 'Completed',
-  CANCELLED: 'Cancelled',
-  EXPIRED: 'Expired',
+  DRAFT: "Draft",
+  PUBLISHED: "Published",
+  IN_PROGRESS: "In progress",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  EXPIRED: "Expired",
 };
 
 const statusTones: Record<
   RideOfferStatus,
-  'amber' | 'green' | 'muted' | 'red'
+  "amber" | "green" | "muted" | "red"
 > = {
-  DRAFT: 'muted',
-  PUBLISHED: 'amber',
-  IN_PROGRESS: 'green',
-  COMPLETED: 'muted',
-  CANCELLED: 'red',
-  EXPIRED: 'muted',
+  DRAFT: "muted",
+  PUBLISHED: "amber",
+  IN_PROGRESS: "green",
+  COMPLETED: "muted",
+  CANCELLED: "red",
+  EXPIRED: "muted",
 };
 
 export function DriverTripsPage() {
@@ -67,7 +64,7 @@ export function DriverTripsPage() {
       setRides(page.items);
     } catch (loadError) {
       setRides([]);
-      setError(describeApiError(loadError, 'Could not load your rides.'));
+      setError(describeApiError(loadError, "Could not load your rides."));
     } finally {
       setLoading(false);
     }
@@ -98,7 +95,7 @@ export function DriverTripsPage() {
       setNotice(successMessage);
       await load();
     } catch (actionError) {
-      setError(describeApiError(actionError, 'Could not update that ride.'));
+      setError(describeApiError(actionError, "Could not update that ride."));
     } finally {
       setBusyId(null);
       setBusyAction(null);
@@ -108,39 +105,43 @@ export function DriverTripsPage() {
   function handlePublish(ride: RideOffer) {
     void run(
       ride.id,
-      'publish',
+      "publish",
       () => publishRideOffer(ride.id),
-      'Ride published. Riders can now reserve seats.',
+      "Ride published. Riders can now reserve seats.",
     );
   }
 
   function handleStart(ride: RideOffer) {
     void run(
       ride.id,
-      'start',
+      "start",
       () => startRideOffer(ride.id),
-      'Ride started. Have a safe trip.',
+      "Ride started. Have a safe trip.",
     );
   }
 
   function handleComplete(ride: RideOffer) {
     void run(
       ride.id,
-      'complete',
+      "complete",
       () => completeRideOffer(ride.id),
-      'Ride completed.',
+      "Ride completed.",
     );
   }
 
   function handleCancel(ride: RideOffer) {
-    if (!window.confirm('Cancel this ride? Riders will no longer be able to book it.')) {
+    if (
+      !window.confirm(
+        "Cancel this ride? Riders will no longer be able to book it.",
+      )
+    ) {
       return;
     }
     void run(
       ride.id,
-      'cancel',
+      "cancel",
       () => cancelRideOffer(ride.id),
-      'Ride cancelled.',
+      "Ride cancelled.",
     );
   }
 
@@ -160,7 +161,7 @@ export function DriverTripsPage() {
         <EmptyState
           title="Sign in to manage your rides"
           description="Published rides and their booking requests are only visible to the driver who posted them."
-          action={{ href: '/login?next=/driver/trips', label: 'Sign in' }}
+          action={{ href: "/login?next=/driver/trips", label: "Sign in" }}
         />
       </PageShell>
     );
@@ -172,7 +173,7 @@ export function DriverTripsPage() {
         <EmptyState
           title="Become a driver to publish rides"
           description="Add your licence, documents and a vehicle, then publish seats on the trips you are already making."
-          action={{ href: '/driver', label: 'Open driver hub' }}
+          action={{ href: "/driver", label: "Open driver hub" }}
         />
       </PageShell>
     );
@@ -213,16 +214,16 @@ export function DriverTripsPage() {
         <EmptyState
           title="No rides yet"
           description="Publish the seats you have on your next journey. Riders heading your way can then book and pay."
-          action={{ href: '/driver/trips/new', label: 'Publish a ride' }}
+          action={{ href: "/driver/trips/new", label: "Publish a ride" }}
         />
       ) : (
         <ul className="m-0 grid list-none gap-4 p-0">
           {rides.map((ride) => {
             const busy = busyId === ride.id;
             const isCancellable = [
-              'DRAFT',
-              'PUBLISHED',
-              'IN_PROGRESS',
+              "DRAFT",
+              "PUBLISHED",
+              "IN_PROGRESS",
             ].includes(ride.status);
 
             return (
@@ -233,7 +234,7 @@ export function DriverTripsPage() {
                       {formatInstantDeparture(ride.departureAt)}
                     </p>
                     <h2 className="m-0 font-display text-[18px] font-bold tracking-[-0.6px]">
-                      {ride.originLabel} <span className="text-orange">→</span>{' '}
+                      {ride.originLabel} <span className="text-orange">→</span>{" "}
                       {ride.destinationLabel}
                     </h2>
                   </div>
@@ -241,7 +242,7 @@ export function DriverTripsPage() {
                     <Pill tone={statusTones[ride.status]}>
                       {statusLabels[ride.status]}
                     </Pill>
-                    <Pill tone={ride.seatsAvailable === 0 ? 'muted' : 'green'}>
+                    <Pill tone={ride.seatsAvailable === 0 ? "muted" : "green"}>
                       {seatsLabel(ride.seatsAvailable)} left
                     </Pill>
                   </div>
@@ -269,8 +270,8 @@ export function DriverTripsPage() {
                       Fare · seats
                     </dt>
                     <dd className="m-0 font-semibold text-[#594a3a]">
-                      {formatKobo(ride.farePerSeatKobo)} · {ride.seatsAvailable}/
-                      {ride.seatsTotal}
+                      {formatKobo(ride.farePerSeatKobo)} · {ride.seatsAvailable}
+                      /{ride.seatsTotal}
                     </dd>
                   </div>
                   <div>
@@ -278,15 +279,22 @@ export function DriverTripsPage() {
                       Booking
                     </dt>
                     <dd className="m-0 font-semibold text-[#594a3a]">
-                      {ride.bookingPolicy === 'INSTANT'
-                        ? 'Instant confirmation'
-                        : 'Approve each request'}
+                      {ride.bookingPolicy === "INSTANT"
+                        ? "Instant confirmation"
+                        : "Approve each request"}
                     </dd>
                   </div>
                 </dl>
 
-                {ride.status === 'IN_PROGRESS' ? (
+                {ride.status === "IN_PROGRESS" ? (
                   <LiveLocationSharing rideOfferId={ride.id} />
+                ) : null}
+
+                {["PUBLISHED", "FULL", "IN_PROGRESS"].includes(ride.status) ? (
+                  <WaitingPointEditor
+                    rideOfferId={ride.id}
+                    initial={ride.waitingPoint ?? null}
+                  />
                 ) : null}
 
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#f1e8db] pt-4">
@@ -297,42 +305,42 @@ export function DriverTripsPage() {
                     View ride
                   </Link>
 
-                  {ride.status === 'DRAFT' ? (
+                  {ride.status === "DRAFT" ? (
                     <button
                       className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[10px] border-0 bg-amber px-3 text-[10px] font-bold text-[#322112] transition-colors hover:bg-[#ffc447] disabled:cursor-wait disabled:opacity-60"
                       disabled={busy}
                       type="button"
                       onClick={() => handlePublish(ride)}
                     >
-                      {busy && busyAction === 'publish'
-                        ? 'Publishing…'
-                        : 'Publish'}
+                      {busy && busyAction === "publish"
+                        ? "Publishing…"
+                        : "Publish"}
                     </button>
                   ) : null}
 
-                  {ride.status === 'PUBLISHED' ? (
+                  {ride.status === "PUBLISHED" ? (
                     <button
                       className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[10px] border-0 bg-amber px-3 text-[10px] font-bold text-[#322112] transition-colors hover:bg-[#ffc447] disabled:cursor-wait disabled:opacity-60"
                       disabled={busy}
                       type="button"
                       onClick={() => handleStart(ride)}
                     >
-                      {busy && busyAction === 'start'
-                        ? 'Starting…'
-                        : 'Start trip'}
+                      {busy && busyAction === "start"
+                        ? "Starting…"
+                        : "Start trip"}
                     </button>
                   ) : null}
 
-                  {ride.status === 'IN_PROGRESS' ? (
+                  {ride.status === "IN_PROGRESS" ? (
                     <button
                       className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[10px] border-0 bg-amber px-3 text-[10px] font-bold text-[#322112] transition-colors hover:bg-[#ffc447] disabled:cursor-wait disabled:opacity-60"
                       disabled={busy}
                       type="button"
                       onClick={() => handleComplete(ride)}
                     >
-                      {busy && busyAction === 'complete'
-                        ? 'Completing…'
-                        : 'Complete trip'}
+                      {busy && busyAction === "complete"
+                        ? "Completing…"
+                        : "Complete trip"}
                     </button>
                   ) : null}
 
@@ -343,9 +351,9 @@ export function DriverTripsPage() {
                       type="button"
                       onClick={() => handleCancel(ride)}
                     >
-                      {busy && busyAction === 'cancel'
-                        ? 'Cancelling…'
-                        : 'Cancel'}
+                      {busy && busyAction === "cancel"
+                        ? "Cancelling…"
+                        : "Cancel"}
                     </button>
                   ) : null}
                 </div>

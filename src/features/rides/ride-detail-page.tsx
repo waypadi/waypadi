@@ -1,23 +1,24 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/auth/auth-provider';
-import { EmptyState } from '@/components/ui/empty-state';
-import { GoogleMapsPreview } from '@/components/ui/google-maps-preview';
-import { Notice } from '@/components/ui/notice';
-import { Pill, seatTone } from '@/components/ui/pill';
-import { PageShell, cardClass } from '@/components/ui/surface';
-import { BookingForm } from '@/features/rides/components/booking-form';
-import { ApiError, describeApiError } from '@/lib/api/errors';
-import { getRideOffer } from '@/lib/api/trips';
-import type { RideOffer } from '@/lib/api/types';
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { EmptyState } from "@/components/ui/empty-state";
+import { GoogleMapsPreview } from "@/components/ui/google-maps-preview";
+import { Notice } from "@/components/ui/notice";
+import { Pill, seatTone } from "@/components/ui/pill";
+import { PageShell, cardClass } from "@/components/ui/surface";
+import { BookingForm } from "@/features/rides/components/booking-form";
+import { DetourCheck } from "@/features/rides/components/detour-check";
+import { ApiError, describeApiError } from "@/lib/api/errors";
+import { getRideOffer } from "@/lib/api/trips";
+import type { GeoPoint, RideOffer } from "@/lib/api/types";
 import {
   formatInstantDay,
   formatInstantDeparture,
   formatKobo,
   seatsLabel,
-} from '@/lib/format';
+} from "@/lib/format";
 
 type RideDetailPageProps = {
   rideId: string;
@@ -40,18 +41,18 @@ function driverName(ride: RideOffer): string {
   const profile = ride.driver?.profile;
   const name = [profile?.firstName, profile?.lastName]
     .filter((part): part is string => Boolean(part && part.trim()))
-    .join(' ');
-  return name || ride.driver?.phone || 'Verified driver';
+    .join(" ");
+  return name || ride.driver?.phone || "Verified driver";
 }
 
 function vehicleLabel(ride: RideOffer): string {
   const vehicle = ride.vehicle;
-  if (!vehicle) return '';
+  if (!vehicle) return "";
   return `${vehicle.make} ${vehicle.model} · ${vehicle.color}`;
 }
 
 function distanceLabel(metres: number): string {
-  if (!metres) return '—';
+  if (!metres) return "—";
   return metres >= 1000
     ? `${(metres / 1000).toFixed(1)} km`
     : `${Math.round(metres)} m`;
@@ -67,6 +68,10 @@ export function RideDetailPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [bookingPoints, setBookingPoints] = useState<{
+    pickup: GeoPoint;
+    dropoff: GeoPoint;
+  } | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -80,6 +85,7 @@ export function RideDetailPage({
     setLoading(true);
     setError(null);
     setNotFound(false);
+    setBookingPoints(null);
 
     getRideOffer(rideId)
       .then((offer) => {
@@ -90,7 +96,7 @@ export function RideDetailPage({
         if (loadError instanceof ApiError && loadError.status === 404) {
           setNotFound(true);
         } else {
-          setError(describeApiError(loadError, 'Could not load that ride.'));
+          setError(describeApiError(loadError, "Could not load that ride."));
         }
       })
       .finally(() => {
@@ -118,7 +124,7 @@ export function RideDetailPage({
         <EmptyState
           title="Sign in to see this ride"
           description="Ride details and seat reservations are available to WayPadi members."
-          action={{ href: `/login?next=/rides/${rideId}`, label: 'Sign in' }}
+          action={{ href: `/login?next=/rides/${rideId}`, label: "Sign in" }}
         />
       </PageShell>
     );
@@ -130,7 +136,7 @@ export function RideDetailPage({
         <EmptyState
           title="Ride not found"
           description="This ride may have been cancelled or removed. Browse other departures heading your way."
-          action={{ href: '/rides', label: 'Browse rides' }}
+          action={{ href: "/rides", label: "Browse rides" }}
         />
       </PageShell>
     );
@@ -143,7 +149,7 @@ export function RideDetailPage({
           className="rounded-xl border border-[#efd3c9] bg-[#fff4ef] px-4 py-3 text-[12px] font-semibold text-[#a53b2e]"
           role="alert"
         >
-          {error ?? 'Could not load that ride.'}
+          {error ?? "Could not load that ride."}
         </p>
         <Link
           className="mt-4 inline-flex items-center gap-2 text-[11px] font-bold text-[#8a7358] hover:text-orange"
@@ -168,7 +174,9 @@ export function RideDetailPage({
       </Link>
 
       {posted && (
-        <Notice>Ride published. Riders can now reserve seats on this trip.</Notice>
+        <Notice>
+          Ride published. Riders can now reserve seats on this trip.
+        </Notice>
       )}
       {booked && (
         <Notice>
@@ -180,13 +188,13 @@ export function RideDetailPage({
         <article className={`${cardClass} p-6 max-[760px]:p-5`}>
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone={seatTone(ride.seatsAvailable)}>
-              {isFull ? 'Full' : `${seatsLabel(ride.seatsAvailable)} left`}
+              {isFull ? "Full" : `${seatsLabel(ride.seatsAvailable)} left`}
             </Pill>
             <Pill tone="muted">{formatInstantDay(ride.departureAt)}</Pill>
           </div>
 
           <h1 className="mb-2 mt-4 font-display text-[clamp(26px,3.4vw,38px)] font-extrabold leading-[1.12] tracking-[-1.6px] max-[760px]:text-[27px] max-[760px]:tracking-[-1px]">
-            {ride.originLabel} <span className="text-orange">→</span>{' '}
+            {ride.originLabel} <span className="text-orange">→</span>{" "}
             {ride.destinationLabel}
           </h1>
           <p className="mb-0 text-[12px] font-semibold text-[#8a7358]">
@@ -196,12 +204,21 @@ export function RideDetailPage({
           <dl className="mt-6 grid gap-3 min-[560px]:grid-cols-2">
             <Detail label="Pickup" value={ride.originAddress} />
             <Detail label="Drop-off" value={ride.destinationAddress} />
-            <Detail label="Seats open" value={`${ride.seatsAvailable} of ${ride.seatsTotal}`} />
-            <Detail label="Price per seat" value={formatKobo(ride.farePerSeatKobo)} />
-            <Detail label="Distance" value={distanceLabel(ride.routeDistanceM)} />
+            <Detail
+              label="Seats open"
+              value={`${ride.seatsAvailable} of ${ride.seatsTotal}`}
+            />
+            <Detail
+              label="Price per seat"
+              value={formatKobo(ride.farePerSeatKobo)}
+            />
+            <Detail
+              label="Distance"
+              value={distanceLabel(ride.routeDistanceM)}
+            />
             <Detail
               label="Driver"
-              value={`${driverName(ride)}${vehicle ? ` · ${vehicle}` : ''}`}
+              value={`${driverName(ride)}${vehicle ? ` · ${vehicle}` : ""}`}
             />
           </dl>
 
@@ -212,6 +229,15 @@ export function RideDetailPage({
               title="Route and directions"
             />
           </div>
+
+          {user?.id !== ride.driverId ? (
+            <DetourCheck
+              ride={ride}
+              onPinsChange={(pickup, dropoff) =>
+                setBookingPoints({ pickup, dropoff })
+              }
+            />
+          ) : null}
 
           {ride.notes && (
             <div className="mt-5 rounded-xl border border-[#efdcbf] bg-[#fff7e9] px-4 py-3">
@@ -240,16 +266,20 @@ export function RideDetailPage({
                 <strong className="font-display text-[24px] font-extrabold tracking-[-1px]">
                   {formatKobo(ride.farePerSeatKobo)}
                 </strong>
-                <span className="ml-1 text-[10px] text-[#9a8b79]">per seat</span>
+                <span className="ml-1 text-[10px] text-[#9a8b79]">
+                  per seat
+                </span>
               </p>
             </div>
             <Pill tone={seatTone(ride.seatsAvailable)}>
-              {isFull ? 'Full' : `${ride.seatsAvailable} left`}
+              {isFull ? "Full" : `${ride.seatsAvailable} left`}
             </Pill>
           </div>
 
           <BookingForm
             ride={ride}
+            pickup={bookingPoints?.pickup}
+            dropoff={bookingPoints?.dropoff}
             onBooked={(created) =>
               setRide((current) =>
                 current

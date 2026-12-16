@@ -6,7 +6,7 @@ export function Notice({ children, tone = 'success' }: { children: ReactNode; to
     : 'border-[#efdcbf] bg-[#fff7e9] text-[#8a5a1c]';
 
   return (
-    <p className={`mb-5 rounded-xl border px-4 py-3 text-[12px] font-semibold ${toneClass}`} role="status">
+    <p className={`mb-5 rounded-xl border px-4 py-3 text-[12px] font-semibold animate-slide-down ${toneClass}`} role="status">
       {children}
     </p>
   );

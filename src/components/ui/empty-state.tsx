@@ -11,7 +11,7 @@ type EmptyStateProps = {
 export function EmptyState({ title, description, action, children }: EmptyStateProps) {
   return (
     <div className="rounded-[20px] border border-dashed border-[#e4d6c2] bg-[#fffdf8]/70 px-6 py-12 text-center">
-      <span className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl border border-[#efdcbf] bg-[#fff4dc] text-xl text-[#b76c1c]" aria-hidden="true">
+      <span className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl border border-[#efdcbf] bg-[#fff4dc] text-xl text-[#b76c1c] animate-bounce-icon" aria-hidden="true">
         ↗
       </span>
       <h2 className="mb-2 font-display text-lg font-bold tracking-[-0.6px]">{title}</h2>

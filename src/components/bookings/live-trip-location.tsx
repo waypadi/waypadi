@@ -53,6 +53,10 @@ export function LiveTripLocation({ rideOfferId }: LiveTripLocationProps) {
       ) : null}
       {location ? (
         <>
+          <span className="mb-2 inline-flex items-center gap-2 text-[11px] font-semibold text-[#256b4b]">
+            <span className="animate-pulse-dot h-2 w-2 rounded-full bg-[#e18b21]" aria-hidden="true" />
+            Live
+          </span>
           <GoogleMapsPreview
             marker={location.point}
             title="Driver's live location"
@@ -62,7 +66,7 @@ export function LiveTripLocation({ rideOfferId }: LiveTripLocationProps) {
           </p>
         </>
       ) : (
-        <p className="mb-0 rounded-lg bg-[#fbf7ef] px-3 py-2 text-[10px] leading-[1.5] text-[#8a7b67]">
+        <p className="mb-0 animate-pulse rounded-lg bg-[#fbf7ef] px-3 py-2 text-[10px] leading-[1.5] text-[#8a7b67]">
           Waiting for the driver to share a fresh location. Location points
           expire automatically if sharing stops.
         </p>

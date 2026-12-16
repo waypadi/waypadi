@@ -5,6 +5,7 @@ import { searchPlaces } from "@/lib/api/locations";
 import { describeApiError } from "@/lib/api/errors";
 import type { Place } from "@/lib/api/types";
 import { Field, TextInput } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 
 type LocationInputProps = {
   label: string;
@@ -148,14 +149,14 @@ export function LocationInput({
 
       {open ? (
         <div
-          className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 max-h-[260px] overflow-y-auto rounded-xl border border-[#ece3d7] bg-[#fffefa] p-1 shadow-[0_18px_40px_rgba(72,48,20,0.16)]"
+          className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 max-h-[260px] overflow-y-auto rounded-xl border border-[#ece3d7] bg-[#fffefa] p-1 shadow-[0_18px_40px_rgba(72,48,20,0.16)] animate-slide-down"
           id={listId}
           role="listbox"
         >
           {loading && results.length === 0 ? (
-            <p className="m-0 px-3 py-2 text-[11px] text-[#918373]">
-              Searching places…
-            </p>
+            <div className="flex justify-center px-3 py-2">
+              <Spinner size={14} className="mx-auto my-2" />
+            </div>
           ) : null}
 
           {searchError ? (
@@ -173,9 +174,8 @@ export function LocationInput({
           {results.map((place, index) => (
             <button
               aria-selected={index === activeIndex}
-              className={`block w-full cursor-pointer rounded-lg border-0 px-3 py-2 text-left transition-colors ${
-                index === activeIndex ? "bg-[#fff4dc]" : "bg-transparent"
-              }`}
+              className={`block w-full cursor-pointer rounded-lg border-0 px-3 py-2 text-left transition-colors ${index === activeIndex ? "bg-[#fff4dc]" : "bg-transparent"
+                }`}
               id={`${listId}-${place.id}`}
               key={place.id}
               role="option"

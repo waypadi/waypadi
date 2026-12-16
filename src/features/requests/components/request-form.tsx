@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Field, SelectInput, TextArea, TextInput } from "@/components/ui/field";
-import { GoogleMapsPreview } from "@/components/ui/google-maps-preview";
+import { RoutePicker } from "@/components/ui/route-picker";
 import { LocationInput } from "@/components/ui/location-input";
 import { cardClass } from "@/components/ui/surface";
 import { describeApiError } from "@/lib/api/errors";
@@ -159,15 +159,17 @@ export function RequestForm({ minDeparture, defaults = {} }: RequestFormProps) {
           selected={destination}
           onSelect={setDestination}
         />
-        {origin && destination ? (
-          <div className="min-[700px]:col-span-2">
-            <GoogleMapsPreview
-              destination={destination.location}
-              origin={origin.location}
-              title="Route preview"
-            />
-          </div>
-        ) : null}
+        <div className="min-[700px]:col-span-2">
+          <RoutePicker
+            origin={origin}
+            destination={destination}
+            title="Route preview"
+            onChange={(which, place) => {
+              if (which === "origin") setOrigin(place);
+              else setDestination(place);
+            }}
+          />
+        </div>
 
         <Field label="Earliest departure">
           <TextInput

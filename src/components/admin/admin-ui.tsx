@@ -48,11 +48,11 @@ export function MetricCard({
   hint?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-[#efe5d7] bg-paper p-4 shadow-[0_8px_24px_rgba(72,48,20,0.05)]">
+    <div className="rounded-2xl border border-[#efe5d7] bg-paper p-4 shadow-[0_8px_24px_rgba(72,48,20,0.05)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(72,48,20,0.1)] animate-fade-in">
       <p className="m-0 text-[9px] font-bold uppercase tracking-[1.2px] text-[#958777]">
         {label}
       </p>
-      <p className="mb-0 mt-2 font-display text-2xl font-extrabold tracking-[-1px] text-[#3b2a1c]">
+      <p className="mb-0 mt-2 font-display text-2xl font-extrabold tracking-[-1px] text-[#3b2a1c] animate-scale-in">
         {value}
       </p>
       {hint ? (
