@@ -61,7 +61,7 @@ export function RequestsPage({
   useEffect(() => {
     if (authLoading) return;
 
-    if (!user) {
+    if (view === 'mine' && !user) {
       setRequests([]);
       setOffersByRequest({});
       setLoading(false);
@@ -90,13 +90,9 @@ export function RequestsPage({
         } catch (loadError) {
           if (cancelled) return;
           setRequests([]);
-          if (loadError instanceof ApiError && loadError.status === 403) {
-            setDriverGate(true);
-          } else {
-            setError(
-              describeApiError(loadError, 'Could not load ride requests.'),
-            );
-          }
+          setError(
+            describeApiError(loadError, 'Could not load ride requests.'),
+          );
         } finally {
           if (!cancelled) setLoading(false);
         }
@@ -290,11 +286,11 @@ export function RequestsPage({
         <div className={`${cardClass} p-6 text-[12px] text-[#918373]`}>
           Loading requests…
         </div>
-      ) : !user ? (
+      ) : isMine && !user ? (
         <EmptyState
-          title="Sign in to see ride requests"
-          description="Ride requests are available to WayPadi members. Sign in to post your own or offer a seat as a driver."
-          action={{ href: '/login?next=/requests', label: 'Sign in' }}
+          title="Sign in to see your requests"
+          description="Sign in to post a ride request and track offers from drivers."
+          action={{ href: '/login?next=/requests?view=mine', label: 'Sign in' }}
         />
       ) : error ? (
         <p
@@ -303,12 +299,6 @@ export function RequestsPage({
         >
           {error}
         </p>
-      ) : driverGate && !isMine ? (
-        <EmptyState
-          title="Become a driver to see requests"
-          description="Open ride requests are shown to approved drivers so they can offer a seat. Finish your driver setup, or post a request of your own."
-          action={{ href: '/driver', label: 'Open driver hub' }}
-        />
       ) : (
         <>
           <p
