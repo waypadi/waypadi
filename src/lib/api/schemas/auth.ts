@@ -203,3 +203,24 @@ export function userInitials(user: User | null | undefined): string {
 export function isDriver(user: User | null | undefined): boolean {
   return Boolean(user?.roles.includes('driver'));
 }
+
+export function isPassenger(user: User | null | undefined): boolean {
+  if (!user) return true;
+  return user.roles.includes('passenger') || user.roles.length === 0;
+}
+
+export function isSupport(user: User | null | undefined): boolean {
+  return Boolean(user?.roles.includes('support'));
+}
+
+export function isAdmin(user: User | null | undefined): boolean {
+  return Boolean(user?.roles.includes('admin'));
+}
+
+export function primaryRole(user: User | null | undefined): 'passenger' | 'driver' | 'support' | 'admin' {
+  if (!user || user.roles.length === 0) return 'passenger';
+  if (user.roles.includes('admin')) return 'admin';
+  if (user.roles.includes('support')) return 'support';
+  if (user.roles.includes('driver')) return 'driver';
+  return 'passenger';
+}

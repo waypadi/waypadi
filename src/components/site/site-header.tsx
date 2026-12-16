@@ -8,16 +8,50 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { AccountMenu } from "@/components/site/account-menu";
 import { Brand } from "@/components/ui/brand";
 import {
+  isAdmin,
+  isSupport,
   isDriver,
+  primaryRole,
   userDisplayName,
   userInitials,
+  type User,
 } from "@/lib/api/schemas/auth";
 
-const links = [
-  { href: "/rides", label: "Find a ride" },
-  { href: "/requests", label: "Requests" },
-  { href: "/#how", label: "How it works" },
-];
+function navLinks(user: User | null | undefined) {
+  if (!user) {
+    return [
+      { href: '/rides', label: 'Find a ride' },
+      { href: '/requests', label: 'Requests' },
+      { href: '/#how', label: 'How it works' },
+    ];
+  }
+  const role = primaryRole(user);
+  if (role === 'admin') {
+    return [
+      { href: '/rides', label: 'Find a ride' },
+      { href: '/requests', label: 'Requests' },
+      { href: '/admin', label: 'Operator console' },
+    ];
+  }
+  if (role === 'support') {
+    return [
+      { href: '/rides', label: 'Find a ride' },
+      { href: '/requests', label: 'Requests' },
+    ];
+  }
+  if (role === 'driver') {
+    return [
+      { href: '/rides', label: 'Find a ride' },
+      { href: '/driver/trips', label: 'My trips' },
+      { href: '/requests', label: 'Requests' },
+    ];
+  }
+  // passenger (default)
+  return [
+    { href: '/rides', label: 'Find a ride' },
+    { href: '/requests', label: 'Requests' },
+  ];
+}
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -26,6 +60,8 @@ export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
+
+  const links = navLinks(user);
 
   useEffect(() => {
     function onScroll() {
@@ -61,6 +97,119 @@ export function SiteHeader() {
     }
   }
 
+  // Mobile account links based on role
+  function mobileAccountLinks() {
+    if (!user) return null;
+    const role = primaryRole(user);
+    const cls = "block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange";
+    const prominentCls = "block rounded-xl px-3.5 py-2.5 text-[13px] font-bold text-[#8a5a1c] transition-colors hover:bg-[#fff7e9] hover:text-orange";
+
+    if (role === 'admin') {
+      return (
+        <>
+          <Link className={prominentCls} href="/admin" onClick={() => setMenuOpen(false)}>Operator console</Link>
+          <Link className={cls} href="/profile" onClick={() => setMenuOpen(false)}>Profile &amp; settings</Link>
+          <Link className={cls} href="/messages" onClick={() => setMenuOpen(false)}>Messages</Link>
+          <Link className={cls} href="/notifications" onClick={() => setMenuOpen(false)}>Notifications</Link>
+          <Link className={cls} href="/safety" onClick={() => setMenuOpen(false)}>Safety centre</Link>
+        </>
+      );
+    }
+    if (role === 'support') {
+      return (
+        <>
+          <Link className={cls} href="/profile" onClick={() => setMenuOpen(false)}>Profile &amp; settings</Link>
+          <Link className={cls} href="/messages" onClick={() => setMenuOpen(false)}>Messages</Link>
+          <Link className={cls} href="/notifications" onClick={() => setMenuOpen(false)}>Notifications</Link>
+          <Link className={cls} href="/safety" onClick={() => setMenuOpen(false)}>Safety centre</Link>
+          <Link className={prominentCls} href="/admin" onClick={() => setMenuOpen(false)}>Operator console</Link>
+        </>
+      );
+    }
+    if (role === 'driver') {
+      return (
+        <>
+          <Link className={cls} href="/driver/trips" onClick={() => setMenuOpen(false)}>My trips</Link>
+          <Link className={cls} href="/driver/earnings" onClick={() => setMenuOpen(false)}>Earnings</Link>
+          <Link className={cls} href="/bookings" onClick={() => setMenuOpen(false)}>My bookings</Link>
+          <Link className={cls} href="/messages" onClick={() => setMenuOpen(false)}>Messages</Link>
+          <Link className={cls} href="/notifications" onClick={() => setMenuOpen(false)}>Notifications</Link>
+          <Link className={cls} href="/safety" onClick={() => setMenuOpen(false)}>Safety centre</Link>
+          <Link className={cls} href="/profile" onClick={() => setMenuOpen(false)}>Profile &amp; settings</Link>
+        </>
+      );
+    }
+    // passenger
+    return (
+      <>
+        <Link className={cls} href="/bookings" onClick={() => setMenuOpen(false)}>My bookings</Link>
+        <Link className={cls} href="/requests?view=mine" onClick={() => setMenuOpen(false)}>My requests</Link>
+        <Link className={cls} href="/messages" onClick={() => setMenuOpen(false)}>Messages</Link>
+        <Link className={cls} href="/notifications" onClick={() => setMenuOpen(false)}>Notifications</Link>
+        <Link className={cls} href="/payments/history" onClick={() => setMenuOpen(false)}>Payments</Link>
+        <Link className={cls} href="/safety" onClick={() => setMenuOpen(false)}>Safety centre</Link>
+        <Link className={cls} href="/profile" onClick={() => setMenuOpen(false)}>Profile &amp; settings</Link>
+      </>
+    );
+  }
+
+  // Mobile drawer CTA block
+  function mobileCta() {
+    if (!user) {
+      return (
+        <Link
+          className="flex min-h-11 items-center justify-between rounded-xl bg-[#352417] px-3.5 text-[13px] font-bold text-white shadow-[0_8px_18px_rgba(53,36,23,0.15)] transition-colors hover:bg-[#4b3422]"
+          href="/rides/new"
+          onClick={() => setMenuOpen(false)}
+        >
+          Offer a seat <span aria-hidden="true">→</span>
+        </Link>
+      );
+    }
+    const role = primaryRole(user);
+    if (role === 'driver') {
+      return (
+        <>
+          <Link
+            className="flex min-h-11 items-center justify-between rounded-xl bg-[#f5b52e] px-3.5 text-[13px] font-bold text-[#352417] shadow-[0_8px_18px_rgba(219,144,18,0.18)] transition-colors hover:bg-[#ffc447]"
+            href="/rides/new"
+            onClick={() => setMenuOpen(false)}
+          >
+            Post a ride <span aria-hidden="true">→</span>
+          </Link>
+          <Link
+            className="mt-2 flex min-h-11 items-center justify-between rounded-xl border border-[#e8ddcd] bg-white/70 px-3.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-white"
+            href="/driver/trips"
+            onClick={() => setMenuOpen(false)}
+          >
+            My trips <span aria-hidden="true">→</span>
+          </Link>
+        </>
+      );
+    }
+    if (role === 'support' || role === 'admin') {
+      return (
+        <Link
+          className="flex min-h-11 items-center justify-between rounded-xl bg-[#f5b52e] px-3.5 text-[13px] font-bold text-[#352417] shadow-[0_8px_18px_rgba(219,144,18,0.18)] transition-colors hover:bg-[#ffc447]"
+          href="/admin"
+          onClick={() => setMenuOpen(false)}
+        >
+          Operator console <span aria-hidden="true">→</span>
+        </Link>
+      );
+    }
+    // passenger
+    return (
+      <Link
+        className="flex min-h-11 items-center justify-between rounded-xl bg-[#352417] px-3.5 text-[13px] font-bold text-white shadow-[0_8px_18px_rgba(53,36,23,0.15)] transition-colors hover:bg-[#4b3422]"
+        href="/requests/new"
+        onClick={() => setMenuOpen(false)}
+      >
+        Request a ride <span aria-hidden="true">→</span>
+      </Link>
+    );
+  }
+
   return (
     <>
       <header className={`sticky top-0 z-40 w-full border-b border-[#e9dfd0]/80 bg-[#fffdf8]/90 backdrop-blur-xl transition-shadow duration-300 ${scrolled ? 'shadow-[0_6px_24px_rgba(74,49,22,0.12)]' : 'shadow-[0_6px_24px_rgba(74,49,22,0.035)]'}`}>
@@ -76,7 +225,11 @@ export function SiteHeader() {
                   ? pathname.startsWith("/rides")
                   : href === "/requests"
                     ? pathname.startsWith("/requests")
-                    : false;
+                    : href === "/admin"
+                      ? pathname.startsWith("/admin")
+                      : href === "/driver/trips"
+                        ? pathname.startsWith("/driver/trips")
+                        : false;
 
               return (
                 <Link
@@ -101,6 +254,44 @@ export function SiteHeader() {
                 <div className="hidden min-[761px]:block">
                   <NotificationBell />
                 </div>
+                {(isAdmin(user) || isSupport(user)) ? (
+                  <Link
+                    className="hidden min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#f5b52e] px-4 text-[12px] font-bold text-[#352417] shadow-[0_5px_14px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_8px_18px_rgba(219,144,18,0.22)] min-[761px]:inline-flex"
+                    href="/admin"
+                  >
+                    Operator console
+                  </Link>
+                ) : isDriver(user) ? (
+                  <>
+                    <Link
+                      className="hidden min-h-10 items-center justify-center whitespace-nowrap rounded-full border border-[#e8ddcd] bg-white/70 px-4 text-[12px] font-semibold text-[#594a3a] transition-colors hover:border-[#d8c6ad] hover:bg-white min-[761px]:inline-flex"
+                      href="/driver/trips"
+                    >
+                      My trips
+                    </Link>
+                    <Link
+                      className="hidden min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#f5b52e] px-4 text-[12px] font-bold text-[#352417] shadow-[0_5px_14px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_8px_18px_rgba(219,144,18,0.22)] min-[761px]:inline-flex"
+                      href="/rides/new"
+                    >
+                      Post a ride <span aria-hidden="true">→</span>
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      className="hidden min-h-10 items-center justify-center whitespace-nowrap rounded-full border border-[#e8ddcd] bg-white/70 px-4 text-[12px] font-semibold text-[#594a3a] transition-colors hover:border-[#d8c6ad] hover:bg-white min-[761px]:inline-flex"
+                      href="/requests/new"
+                    >
+                      Request a ride
+                    </Link>
+                    <Link
+                      className="hidden min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#f5b52e] px-4 text-[12px] font-bold text-[#352417] shadow-[0_5px_14px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_8px_18px_rgba(219,144,18,0.22)] min-[761px]:inline-flex"
+                      href="/rides"
+                    >
+                      Find a ride <span aria-hidden="true">→</span>
+                    </Link>
+                  </>
+                )}
                 <div className="hidden min-[761px]:block">
                   <AccountMenu />
                 </div>
@@ -119,28 +310,22 @@ export function SiteHeader() {
                 >
                   Sign up
                 </Link>
+                <Link
+                  className="hidden min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#f5b52e] px-4 text-[12px] font-bold text-[#352417] shadow-[0_5px_14px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_8px_18px_rgba(219,144,18,0.22)] min-[761px]:inline-flex"
+                  href="/rides/new"
+                >
+                  Offer a seat <span aria-hidden="true">→</span>
+                </Link>
+                <Link
+                  className="hidden min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#f5b52e] px-3 text-[11px] font-bold text-[#352417] shadow-[0_5px_14px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_8px_18px_rgba(219,144,18,0.22)] max-[760px]:inline-flex"
+                  href="/requests/new"
+                >
+                  <span className="max-[380px]:hidden">Request a ride</span>
+                  <span className="hidden max-[380px]:inline">Request</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
               </>
             )}
-            <Link
-              className="hidden min-h-10 items-center justify-center whitespace-nowrap rounded-full border border-[#e8ddcd] bg-white/70 px-4 text-[12px] font-semibold text-[#594a3a] transition-colors hover:border-[#d8c6ad] hover:bg-white min-[1100px]:inline-flex"
-              href="/requests/new"
-            >
-              Request a ride
-            </Link>
-            <Link
-              className="hidden min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#f5b52e] px-4 text-[12px] font-bold text-[#352417] shadow-[0_5px_14px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_8px_18px_rgba(219,144,18,0.22)] min-[761px]:inline-flex"
-              href="/rides/new"
-            >
-              Offer a seat <span aria-hidden="true">→</span>
-            </Link>
-            <Link
-              className="hidden min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#f5b52e] px-3 text-[11px] font-bold text-[#352417] shadow-[0_5px_14px_rgba(219,144,18,0.16)] transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-[#ffc447] hover:shadow-[0_8px_18px_rgba(219,144,18,0.22)] max-[760px]:inline-flex"
-              href="/requests/new"
-            >
-              <span className="max-[380px]:hidden">Request a ride</span>
-              <span className="hidden max-[380px]:inline">Request</span>
-              <span aria-hidden="true">→</span>
-            </Link>
           </div>
           <button
             className="ml-2 hidden h-10 w-10 flex-none place-items-center rounded-full border border-[#e8ddcd] bg-white/80 text-[#473321] shadow-sm transition-colors hover:bg-white max-[760px]:grid"
@@ -250,13 +435,7 @@ export function SiteHeader() {
             })}
           </nav>
           <div className="mx-4 border-t border-[#eee5d8] pt-4">
-            <Link
-              className="flex min-h-11 items-center justify-between rounded-xl bg-[#352417] px-3.5 text-[13px] font-bold text-white shadow-[0_8px_18px_rgba(53,36,23,0.15)] transition-colors hover:bg-[#4b3422]"
-              href="/rides/new"
-              onClick={() => setMenuOpen(false)}
-            >
-              Offer a seat <span aria-hidden="true">→</span>
-            </Link>
+            {mobileCta()}
           </div>
           <div className="mt-4 border-t border-[#eee5d8] px-4 py-3">
             {user ? (
@@ -277,71 +456,7 @@ export function SiteHeader() {
                     </p>
                   </div>
                 </div>
-                <Link
-                  className="mt-2 block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
-                  href="/profile"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Profile &amp; settings
-                </Link>
-                <Link
-                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
-                  href="/bookings"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  My bookings
-                </Link>
-                <Link
-                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
-                  href="/messages"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Messages
-                </Link>
-                <Link
-                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
-                  href="/notifications"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Notifications
-                </Link>
-                <Link
-                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
-                  href="/payments/history"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Payments
-                </Link>
-                <Link
-                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
-                  href="/safety"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Safety centre
-                </Link>
-                <Link
-                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
-                  href="/requests?view=mine"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  My requests
-                </Link>
-                <Link
-                  className="block rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-[#594a3a] transition-colors hover:bg-[#f8f3eb] hover:text-orange"
-                  href="/driver"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {isDriver(user) ? "Driver hub" : "Become a driver"}
-                </Link>
-                {user.roles.includes("admin") ? (
-                  <Link
-                    className="block rounded-xl px-3.5 py-2.5 text-[13px] font-bold text-[#8a5a1c] transition-colors hover:bg-[#fff7e9] hover:text-orange"
-                    href="/admin"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Operator console
-                  </Link>
-                ) : null}
+                {mobileAccountLinks()}
                 <button
                   className="w-full rounded-xl border-0 bg-transparent px-3.5 py-2.5 text-left text-[13px] font-bold text-[#8a5a1c] transition-colors hover:bg-[#fff7e9] disabled:opacity-60"
                   type="button"

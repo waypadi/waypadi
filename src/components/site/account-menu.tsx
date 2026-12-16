@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-provider';
-import { isDriver, userDisplayName, userInitials } from '@/lib/api/schemas/auth';
+import { primaryRole, userDisplayName, userInitials } from '@/lib/api/schemas/auth';
 
 export function AccountMenu() {
   const router = useRouter();
@@ -104,80 +104,62 @@ export function AccountMenu() {
           </div>
 
           <nav className="grid p-1.5" aria-label="Account">
-            <Link
-              className="rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange"
-              href="/profile"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              Profile &amp; settings
-            </Link>
-            <Link
-              className="rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange"
-              href="/bookings"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              My bookings
-            </Link>
-            <Link
-              className="rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange"
-              href="/messages"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              Messages
-            </Link>
-            <Link
-              className="rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange"
-              href="/notifications"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              Notifications
-            </Link>
-            <Link
-              className="rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange"
-              href="/payments/history"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              Payments
-            </Link>
-            <Link
-              className="rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange"
-              href="/safety"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              Safety centre
-            </Link>
-            <Link
-              className="rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange"
-              href="/requests?view=mine"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              My requests
-            </Link>
-            <Link
-              className="rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange"
-              href="/driver"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              {isDriver(user) ? 'Driver hub' : 'Become a driver'}
-            </Link>
-            {user.roles.includes('admin') ? (
-              <Link
-                className="rounded-lg px-2.5 py-2 text-[11px] font-bold text-[#8a5a1c] transition-colors hover:bg-[#fff7e9] hover:text-orange"
-                href="/admin"
-                role="menuitem"
-                onClick={() => setOpen(false)}
-              >
-                Operator console
-              </Link>
-            ) : null}
+            {(() => {
+              const role = primaryRole(user);
+              const linkClass = "rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#594a3a] transition-colors hover:bg-[#fbf1df] hover:text-orange";
+              const prominentClass = "rounded-lg px-2.5 py-2 text-[11px] font-bold text-[#8a5a1c] transition-colors hover:bg-[#fff7e9] hover:text-orange";
+
+              if (role === 'admin') {
+                return (
+                  <>
+                    <Link className={prominentClass} href="/admin" role="menuitem" onClick={() => setOpen(false)}>Operator console</Link>
+                    <Link className={linkClass} href="/profile" role="menuitem" onClick={() => setOpen(false)}>Profile &amp; settings</Link>
+                    <Link className={linkClass} href="/messages" role="menuitem" onClick={() => setOpen(false)}>Messages</Link>
+                    <Link className={linkClass} href="/notifications" role="menuitem" onClick={() => setOpen(false)}>Notifications</Link>
+                    <Link className={linkClass} href="/safety" role="menuitem" onClick={() => setOpen(false)}>Safety centre</Link>
+                  </>
+                );
+              }
+
+              if (role === 'support') {
+                return (
+                  <>
+                    <Link className={linkClass} href="/profile" role="menuitem" onClick={() => setOpen(false)}>Profile &amp; settings</Link>
+                    <Link className={linkClass} href="/messages" role="menuitem" onClick={() => setOpen(false)}>Messages</Link>
+                    <Link className={linkClass} href="/notifications" role="menuitem" onClick={() => setOpen(false)}>Notifications</Link>
+                    <Link className={linkClass} href="/safety" role="menuitem" onClick={() => setOpen(false)}>Safety centre</Link>
+                    <Link className={prominentClass} href="/admin" role="menuitem" onClick={() => setOpen(false)}>Operator console</Link>
+                  </>
+                );
+              }
+
+              if (role === 'driver') {
+                return (
+                  <>
+                    <Link className={linkClass} href="/driver/trips" role="menuitem" onClick={() => setOpen(false)}>My trips</Link>
+                    <Link className={linkClass} href="/driver/earnings" role="menuitem" onClick={() => setOpen(false)}>Earnings</Link>
+                    <Link className={linkClass} href="/bookings" role="menuitem" onClick={() => setOpen(false)}>My bookings</Link>
+                    <Link className={linkClass} href="/messages" role="menuitem" onClick={() => setOpen(false)}>Messages</Link>
+                    <Link className={linkClass} href="/notifications" role="menuitem" onClick={() => setOpen(false)}>Notifications</Link>
+                    <Link className={linkClass} href="/safety" role="menuitem" onClick={() => setOpen(false)}>Safety centre</Link>
+                    <Link className={linkClass} href="/profile" role="menuitem" onClick={() => setOpen(false)}>Profile &amp; settings</Link>
+                  </>
+                );
+              }
+
+              // passenger (default)
+              return (
+                <>
+                  <Link className={linkClass} href="/bookings" role="menuitem" onClick={() => setOpen(false)}>My bookings</Link>
+                  <Link className={linkClass} href="/requests?view=mine" role="menuitem" onClick={() => setOpen(false)}>My requests</Link>
+                  <Link className={linkClass} href="/messages" role="menuitem" onClick={() => setOpen(false)}>Messages</Link>
+                  <Link className={linkClass} href="/notifications" role="menuitem" onClick={() => setOpen(false)}>Notifications</Link>
+                  <Link className={linkClass} href="/payments/history" role="menuitem" onClick={() => setOpen(false)}>Payments</Link>
+                  <Link className={linkClass} href="/safety" role="menuitem" onClick={() => setOpen(false)}>Safety centre</Link>
+                  <Link className={linkClass} href="/profile" role="menuitem" onClick={() => setOpen(false)}>Profile &amp; settings</Link>
+                </>
+              );
+            })()}
           </nav>
 
           {error ? (
