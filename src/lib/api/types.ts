@@ -675,3 +675,34 @@ export type UploadUrl = {
   expiresAt: string;
   maxBytes: number;
 };
+
+export type DriverBalance = {
+  driverId: string;
+  payableKobo: number;
+  outstandingCommissionKobo: number;
+  lifetimeEarnedKobo: number;
+  lifetimeCommissionKobo: number;
+  lifetimePaidOutKobo: number;
+  cashCommissionBlocked: boolean;
+};
+
+export type SettlementAccount = {
+  id: string;
+  provider: string;
+  accountName: string;
+  accountNumberLast4: string;
+  bankCode: string;
+  bankName: string | null;
+  active: boolean;
+};
+
+export type Bank = {
+  name: string;
+  code: string;
+};
+
+export type UpsertSettlementAccountInput = {
+  bankCode: string;
+  accountNumber: string;
+  accountName?: string;
+};

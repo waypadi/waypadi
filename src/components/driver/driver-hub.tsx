@@ -644,12 +644,20 @@ export function DriverHub() {
         }
         actions={
           profile ? (
-            <Link
-              className="inline-flex min-h-10 items-center justify-center rounded-[11px] border border-[#e8e0d5] bg-transparent px-4 text-[11px] font-bold text-[#6f604f] transition-colors hover:border-[#d9c9b3] hover:text-[#4a3726]"
-              href="/bookings"
-            >
-              Driver bookings
-            </Link>
+            <div className="flex gap-2">
+              <Link
+                className="inline-flex min-h-10 items-center justify-center rounded-[11px] border border-[#e8e0d5] bg-transparent px-4 text-[11px] font-bold text-[#6f604f] transition-colors hover:border-[#d9c9b3] hover:text-[#4a3726]"
+                href="/bookings"
+              >
+                Driver bookings
+              </Link>
+              <Link
+                className="inline-flex min-h-10 items-center justify-center rounded-[11px] border border-[#e8e0d5] bg-transparent px-4 text-[11px] font-bold text-[#6f604f] transition-colors hover:border-[#d9c9b3] hover:text-[#4a3726]"
+                href="/driver/earnings"
+              >
+                Earnings
+              </Link>
+            </div>
           ) : null
         }
       />

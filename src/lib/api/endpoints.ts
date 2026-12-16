@@ -158,10 +158,14 @@ export const endpoints = {
     unblock: (blockedId: string) => `/safety/block/${blockedId}`,
   },
   payouts: {
-    list: "/payouts",
-    create: "/payouts",
+    list: '/payouts',
+    create: '/payouts',
+    requestWithdrawal: '/payouts/request',
+    balance: '/payouts/balance',
+    settlementAccount: '/payouts/settlement-account',
+    banks: '/banks',
     markPaid: (id: string) => `/payouts/${id}/mark-paid`,
-    ledger: "/payouts/ledger/entries",
+    ledger: '/payouts/ledger/entries',
   },
   health: {
     check: "/health",

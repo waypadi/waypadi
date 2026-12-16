@@ -1,6 +1,14 @@
 import { apiClient } from './client';
 import { endpoints } from './endpoints';
-import type { LedgerEntry, Paginated, Payout } from './types';
+import type {
+  Bank,
+  DriverBalance,
+  LedgerEntry,
+  Paginated,
+  Payout,
+  SettlementAccount,
+  UpsertSettlementAccountInput,
+} from './types';
 
 export type CreatePayoutInput = {
   driverId: string;
@@ -34,4 +42,24 @@ export function markPayoutPaid(
 /** Admin only. */
 export function getLedgerEntries() {
   return apiClient.get<Paginated<LedgerEntry>>(endpoints.payouts.ledger);
+}
+
+export function requestWithdrawal() {
+  return apiClient.post<Payout>(endpoints.payouts.requestWithdrawal);
+}
+
+export function getDriverBalance() {
+  return apiClient.get<DriverBalance>(endpoints.payouts.balance);
+}
+
+export function getSettlementAccount() {
+  return apiClient.get<SettlementAccount | null>(endpoints.payouts.settlementAccount);
+}
+
+export function upsertSettlementAccount(input: UpsertSettlementAccountInput) {
+  return apiClient.put<SettlementAccount>(endpoints.payouts.settlementAccount, input);
+}
+
+export function listBanks() {
+  return apiClient.get<Bank[]>(endpoints.payouts.banks);
 }
