@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/components/auth/auth-provider';
 import { useCallback, useEffect, useState } from 'react';
 import { Pill } from '@/components/ui/pill';
 import { PageShell, cardClass } from '@/components/ui/surface';
@@ -49,11 +51,10 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex min-h-9 items-center justify-center rounded-[10px] px-4 text-[11px] font-bold transition-colors ${
-        active
+      className={`inline-flex min-h-9 items-center justify-center rounded-[10px] px-4 text-[11px] font-bold transition-colors ${active
           ? 'bg-[#fff4dc] text-[#a9631a] border border-[#efdcbf]'
           : 'border border-transparent text-[#786b5d] hover:bg-[#f6f1e9] hover:text-[#4a3726]'
-      }`}
+        }`}
     >
       {children}
     </button>
@@ -73,13 +74,12 @@ function StatCard({
 }) {
   return (
     <div
-      className={`rounded-[16px] border p-4 ${
-        danger
+      className={`rounded-[16px] border p-4 ${danger
           ? 'border-[#efd3c9] bg-[#fff4ef]'
           : highlight
             ? 'border-[#efdcbf] bg-[#fff7e9]'
             : 'border-[#efe5d7] bg-paper'
-      }`}
+        }`}
     >
       <p className="m-0 text-[9px] font-bold uppercase tracking-[1px] text-[#b3a593]">
         {label}
@@ -411,8 +411,8 @@ function BankAccountTab() {
 
   const filteredBanks = bankSearch.trim()
     ? banks.filter((b) =>
-        b.name.toLowerCase().includes(bankSearch.trim().toLowerCase()),
-      )
+      b.name.toLowerCase().includes(bankSearch.trim().toLowerCase()),
+    )
     : banks;
 
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
@@ -532,7 +532,25 @@ function BankAccountTab() {
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export function EarningsDashboard() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('overview');
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace('/login?next=/driver/earnings');
+    }
+  }, [authLoading, user, router]);
+
+  if (authLoading || !user) {
+    return (
+      <PageShell>
+        <div className="rounded-2xl border border-[#efe5d7] bg-paper p-6 text-[12px] text-[#918373]">
+          Checking your session…
+        </div>
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell>
