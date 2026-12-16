@@ -290,7 +290,8 @@ export function DriverTripsPage() {
                   <LiveLocationSharing rideOfferId={ride.id} />
                 ) : null}
 
-                {["PUBLISHED", "FULL", "IN_PROGRESS"].includes(ride.status) ? (
+                {(ride.status === "PUBLISHED" ||
+                  ride.status === "IN_PROGRESS") ? (
                   <WaitingPointEditor
                     rideOfferId={ride.id}
                     initial={ride.waitingPoint ?? null}

@@ -15,6 +15,7 @@
 }
 
 @layer base {
+
   *,
   *::before,
   *::after {
@@ -52,68 +53,157 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {
       scroll-behavior: auto !important;
       transition: none !important;
     }
+
+    /* Tailwind built-in animations are emitted unconditionally; suppress them here */
+    .animate-spin,
+    .animate-pulse,
+    .animate-bounce,
+    .animate-ping {
+      animation: none !important;
+    }
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes fade-in {
-    from { opacity: 0; }
-    to   { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes slide-up {
-    from { transform: translateY(16px); opacity: 0; }
-    to   { transform: translateY(0);    opacity: 1; }
+    from {
+      transform: translateY(16px);
+      opacity: 0;
+    }
+
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
   }
 
   @keyframes slide-down {
-    from { transform: translateY(-12px); opacity: 0; }
-    to   { transform: translateY(0);     opacity: 1; }
+    from {
+      transform: translateY(-12px);
+      opacity: 0;
+    }
+
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
   }
 
   @keyframes scale-in {
-    from { transform: scale(0.93); opacity: 0; }
-    to   { transform: scale(1);    opacity: 1; }
+    from {
+      transform: scale(0.93);
+      opacity: 0;
+    }
+
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
   }
 
   @keyframes shimmer {
-    0%   { background-position: 200% center; }
-    100% { background-position: -200% center; }
+    0% {
+      background-position: 200% center;
+    }
+
+    100% {
+      background-position: -200% center;
+    }
   }
 
   @keyframes pulse-dot {
-    0%, 100% { transform: scale(1);   opacity: 1; }
-    50%       { transform: scale(1.5); opacity: 0.4; }
+
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    50% {
+      transform: scale(1.5);
+      opacity: 0.4;
+    }
   }
 
   @keyframes bounce-icon {
-    0%, 100% { transform: translateY(0); }
-    40%       { transform: translateY(-6px); }
-    60%       { transform: translateY(-3px); }
+
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    40% {
+      transform: translateY(-6px);
+    }
+
+    60% {
+      transform: translateY(-3px);
+    }
   }
 
   @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    20%       { transform: translateX(-6px); }
-    40%       { transform: translateX(6px); }
-    60%       { transform: translateX(-6px); }
-    80%       { transform: translateX(6px); }
+
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+
+    20% {
+      transform: translateX(-6px);
+    }
+
+    40% {
+      transform: translateX(6px);
+    }
+
+    60% {
+      transform: translateX(-6px);
+    }
+
+    80% {
+      transform: translateX(6px);
+    }
   }
 
   @keyframes count-up-reveal {
-    from { opacity: 0; clip-path: inset(0 100% 0 0); }
-    to   { opacity: 1; clip-path: inset(0 0% 0 0); }
+    from {
+      opacity: 0;
+      clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      opacity: 1;
+      clip-path: inset(0 0% 0 0);
+    }
   }
 
   @keyframes broadcast-ring {
-    0%   { transform: scale(1); opacity: 0.75; }
-    100% { transform: scale(2); opacity: 0; }
+    0% {
+      transform: scale(1);
+      opacity: 0.75;
+    }
+
+    100% {
+      transform: scale(2);
+      opacity: 0;
+    }
   }
 }
 
@@ -155,9 +245,24 @@
       animation: broadcast-ring 1.8s ease-out infinite;
     }
 
-    .stagger-1 { animation-delay: 0.1s; }
-    .stagger-2 { animation-delay: 0.2s; }
-    .stagger-3 { animation-delay: 0.3s; }
-    .stagger-4 { animation-delay: 0.4s; }
+    .animate-count-up-reveal {
+      animation: count-up-reveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .stagger-1 {
+      animation-delay: 0.1s;
+    }
+
+    .stagger-2 {
+      animation-delay: 0.2s;
+    }
+
+    .stagger-3 {
+      animation-delay: 0.3s;
+    }
+
+    .stagger-4 {
+      animation-delay: 0.4s;
+    }
   }
 }

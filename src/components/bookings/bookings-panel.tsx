@@ -44,17 +44,17 @@ const statusLabels: Record<BookingStatus, string> = {
 };
 
 const statusTones: Record<BookingStatus, "amber" | "green" | "muted" | "red"> =
-  {
-    PENDING_DRIVER_APPROVAL: "amber",
-    PENDING_PAYMENT: "amber",
-    CONFIRMED: "green",
-    IN_PROGRESS: "green",
-    COMPLETED: "muted",
-    CANCELLED: "red",
-    EXPIRED: "muted",
-    DECLINED: "red",
-    NO_SHOW: "red",
-  };
+{
+  PENDING_DRIVER_APPROVAL: "amber",
+  PENDING_PAYMENT: "amber",
+  CONFIRMED: "green",
+  IN_PROGRESS: "green",
+  COMPLETED: "muted",
+  CANCELLED: "red",
+  EXPIRED: "muted",
+  DECLINED: "red",
+  NO_SHOW: "red",
+};
 
 const paymentLabels: Record<BookingPaymentStatus, string> = {
   NOT_REQUIRED: "No payment needed",
@@ -275,11 +275,10 @@ export function BookingsPanel() {
 
       <div className="mb-5 flex w-fit gap-1 rounded-xl border border-[#f1e9dc] bg-[#fbf7ef] p-1 max-[760px]:w-full">
         <button
-          className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[10px] font-bold transition-colors ${
-            view === "passenger"
+          className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[10px] font-bold transition-colors ${view === "passenger"
               ? "bg-[#f9bd3f] text-[#392616] shadow-[0_2px_5px_rgba(99,61,12,0.1)]"
               : "text-[#807364] hover:text-[#392616]"
-          }`}
+            }`}
           type="button"
           onClick={() => setView("passenger")}
         >
@@ -290,11 +289,10 @@ export function BookingsPanel() {
         </button>
         {showDriverTab ? (
           <button
-            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[10px] font-bold transition-colors ${
-              view === "driver"
+            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[10px] font-bold transition-colors ${view === "driver"
                 ? "bg-[#f9bd3f] text-[#392616] shadow-[0_2px_5px_rgba(99,61,12,0.1)]"
                 : "text-[#807364] hover:text-[#392616]"
-            }`}
+              }`}
             type="button"
             onClick={() => setView("driver")}
           >
@@ -344,14 +342,14 @@ export function BookingsPanel() {
               !isPassenger && booking.status === "PENDING_DRIVER_APPROVAL";
             const canCancel = isPassenger
               ? [
-                  "PENDING_DRIVER_APPROVAL",
-                  "PENDING_PAYMENT",
-                  "CONFIRMED",
-                  "IN_PROGRESS",
-                ].includes(booking.status)
+                "PENDING_DRIVER_APPROVAL",
+                "PENDING_PAYMENT",
+                "CONFIRMED",
+                "IN_PROGRESS",
+              ].includes(booking.status)
               : ["PENDING_PAYMENT", "CONFIRMED", "IN_PROGRESS"].includes(
-                  booking.status,
-                );
+                booking.status,
+              );
             const canPay = isPassenger && booking.status === "PENDING_PAYMENT";
             const canReview =
               booking.status === "COMPLETED" && !reviewed.has(booking.id);
@@ -421,29 +419,29 @@ export function BookingsPanel() {
                           : "—"
                         : booking.passenger
                           ? [
-                              booking.passenger.profile?.firstName,
-                              booking.passenger.profile?.lastName,
-                            ]
-                              .filter(Boolean)
-                              .join(" ") ||
-                            booking.passenger.phone ||
-                            "Passenger"
+                            booking.passenger.profile?.firstName,
+                            booking.passenger.profile?.lastName,
+                          ]
+                            .filter(Boolean)
+                            .join(" ") ||
+                          booking.passenger.phone ||
+                          "Passenger"
                           : "—"}
                     </dd>
                   </div>
                 </dl>
 
                 {isPassenger &&
-                booking.status === "IN_PROGRESS" &&
-                booking.rideOfferId ? (
+                  booking.status === "IN_PROGRESS" &&
+                  booking.rideOfferId ? (
                   <LiveTripLocation rideOfferId={booking.rideOfferId} />
                 ) : null}
 
                 {isPassenger &&
-                booking.rideOfferId &&
-                ["CONFIRMED", "PENDING_PAYMENT", "IN_PROGRESS"].includes(
-                  booking.status,
-                ) ? (
+                  booking.rideOfferId &&
+                  ["CONFIRMED", "PENDING_PAYMENT", "IN_PROGRESS"].includes(
+                    booking.status,
+                  ) ? (
                   <BookingWaitingPoint rideOfferId={booking.rideOfferId} />
                 ) : null}
 
@@ -489,14 +487,14 @@ export function BookingsPanel() {
                         maxLength={500}
                       />
                       <button
-                        className="inline-flex min-h-8 items-center justify-center rounded-lg bg-amber px-3 text-[10px] font-bold text-[#322112] disabled:opacity-60"
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg bg-amber px-3 text-[10px] font-bold text-[#322112] disabled:opacity-60"
                         type="submit"
                         disabled={busy}
                       >
                         {busy ? "Sending…" : "Submit review"}
                       </button>
                       <button
-                        className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[#e8e0d5] px-3 text-[10px] font-bold text-[#6f604f]"
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#e8e0d5] px-3 text-[10px] font-bold text-[#6f604f]"
                         type="button"
                         onClick={() => setReviewing(null)}
                       >
