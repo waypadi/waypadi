@@ -163,7 +163,7 @@ export const endpoints = {
     requestWithdrawal: '/payouts/request',
     balance: '/payouts/balance',
     settlementAccount: '/payouts/settlement-account',
-    banks: '/banks',
+    banks: '/payouts/banks',
     markPaid: (id: string) => `/payouts/${id}/mark-paid`,
     ledger: '/payouts/ledger/entries',
   },
