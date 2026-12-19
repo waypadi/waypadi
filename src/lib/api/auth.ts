@@ -76,14 +76,9 @@ export type AuthSession = {
   current: boolean;
 };
 
-const CSRF_COOKIE = 'wp_csrf';
-
 /** Cheap client-side check before asking the API "am I logged in?". */
 export function hasSessionHint(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.cookie
-    .split('; ')
-    .some((row) => row.startsWith(`${CSRF_COOKIE}=`));
+  return apiClient.hasCsrfToken();
 }
 
 export async function login(
@@ -200,11 +195,19 @@ export async function refresh(): Promise<WebAuthResponse> {
 }
 
 export async function logout(): Promise<void> {
-  await apiClient.post(endpoints.auth.logout);
+  try {
+    await apiClient.post(endpoints.auth.logout);
+  } finally {
+    apiClient.clearCsrfToken();
+  }
 }
 
 export async function logoutAll(): Promise<void> {
-  await apiClient.post(endpoints.auth.logoutAll);
+  try {
+    await apiClient.post(endpoints.auth.logoutAll);
+  } finally {
+    apiClient.clearCsrfToken();
+  }
 }
 
 export async function getSessions(): Promise<AuthSession[]> {

@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { getCurrentUser, hasSessionHint, logout } from '@/lib/api/auth';
+import { getCurrentUser, logout } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/errors';
 import type { User } from '@/lib/api/schemas/auth';
 
@@ -30,12 +30,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!hasSessionHint()) {
-      setUser(null);
-      setError(null);
-      return null;
-    }
-
     try {
       const current = await getCurrentUser();
       setUser(current);

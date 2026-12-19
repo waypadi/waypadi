@@ -8,6 +8,7 @@ type RequestOptions = RequestInit & {
 
 const CSRF_COOKIE = "wp_csrf";
 const CSRF_HEADER = "x-csrf-token";
+const CSRF_STORAGE_KEY = "waypadi_csrf_token";
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /**
@@ -119,6 +120,44 @@ export class ApiClient {
     return body as T;
   }
 
+  private readStoredCsrfToken(): string | undefined {
+    if (typeof window === "undefined") return undefined;
+    try {
+      return window.sessionStorage.getItem(CSRF_STORAGE_KEY) || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private storeCsrfToken(token: unknown): void {
+    if (typeof window === "undefined" || typeof token !== "string" || !token) {
+      return;
+    }
+    try {
+      window.sessionStorage.setItem(CSRF_STORAGE_KEY, token);
+    } catch {
+      // Continue using the readable cookie as a fallback when available.
+    }
+  }
+
+  private captureCsrfToken(body: unknown): void {
+    const payload = this.unwrap<unknown>(body);
+    if (isRecord(payload)) this.storeCsrfToken(payload.csrfToken);
+  }
+
+  hasCsrfToken(): boolean {
+    return Boolean(this.readStoredCsrfToken() || readCookie(CSRF_COOKIE));
+  }
+
+  clearCsrfToken(): void {
+    if (typeof window === "undefined") return;
+    try {
+      window.sessionStorage.removeItem(CSRF_STORAGE_KEY);
+    } catch {
+      // Ignore unavailable session storage.
+    }
+  }
+
   private buildHeaders(method: string, headers?: HeadersInit): Headers {
     const result = new Headers(headers);
 
@@ -129,7 +168,8 @@ export class ApiClient {
     // Cookie-authenticated mutating requests are protected by a double-submit
     // CSRF token. The API exposes it in a readable `wp_csrf` cookie.
     if (UNSAFE_METHODS.has(method) && !result.has(CSRF_HEADER)) {
-      const csrfToken = readCookie(CSRF_COOKIE);
+      const csrfToken =
+        this.readStoredCsrfToken() || readCookie(CSRF_COOKIE);
       if (csrfToken) result.set(CSRF_HEADER, csrfToken);
     }
 
@@ -148,6 +188,12 @@ export class ApiClient {
             headers: this.buildHeaders("POST"),
             body: JSON.stringify({ clientType: "web" }),
           });
+
+          const responseText = await response.text();
+          const contentType = response.headers.get("content-type") || "";
+          const { body } = parseBody(responseText, contentType);
+          if (response.ok) this.captureCsrfToken(body);
+
           return response.ok;
         } catch {
           return false;
@@ -216,12 +262,21 @@ export class ApiClient {
         !NO_REFRESH_PATHS.has(path);
 
       if (mayRefresh && (await this.refreshSession())) {
-        response = await this.fetchWithTimeout(url, init, timeout);
+        response = await this.fetchWithTimeout(
+          url,
+          {
+            ...init,
+            headers: this.buildHeaders(method, headers),
+          },
+          timeout,
+        );
       }
 
       const responseText = await response.text();
       const contentType = response.headers.get("content-type") || "";
       const { body, invalidJson } = parseBody(responseText, contentType);
+
+      if (response.ok) this.captureCsrfToken(body);
 
       if (response.ok && invalidJson) {
         throw new ApiError(
