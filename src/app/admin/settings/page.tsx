@@ -39,14 +39,12 @@ function nairaToKobo(naira: string): number | null {
 }
 
 const PROVIDER_CONFIG_KEYS = [
-  'ROUTE_PROVIDER',
-  'GEOAPIFY_API_KEY',
+  'MAP_PROVIDER_NAME',
+  'MAP_PROVIDER_KEY',
   'GEOAPIFY_BASE_URL',
   'GEOAPIFY_REQUEST_TIMEOUT_MS',
-  'ORS_API_KEY',
   'ORS_BASE_URL',
   'ORS_REQUEST_TIMEOUT_MS',
-  'GOOGLE_MAPS_API_KEY',
   'MAX_DETOUR_SECONDS',
 ] as const;
 
@@ -265,7 +263,7 @@ export default function AdminSettingsPage() {
             ['commission', 'Commission & cash'],
             ['general', 'General'],
             ['driver', 'Driver verification'],
-            ['route', 'Route provider'],
+            ['route', 'Map provider'],
             ['config', 'Config settings'],
           ] as const
         ).map(([id, label]) => {
@@ -294,7 +292,7 @@ export default function AdminSettingsPage() {
         <ConfigSettingsPanel
           keys={PROVIDER_CONFIG_KEYS}
           expandAll
-          emptyMessage="No route provider keys were returned by the server."
+          emptyMessage="No map provider keys were returned by the server."
         />
       ) : tab === 'driver' ? (
         <>
