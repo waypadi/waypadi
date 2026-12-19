@@ -4,7 +4,7 @@ _Last updated: Phase 00 (repository inspection)_
 
 Ride/request/booking operations still use **Next.js Server Actions** and a **file-backed JSON store** (`data/waypadi.json`). Authentication uses the external REST API configured by `NEXT_PUBLIC_API_BASE_URL`.
 
-## Discovered API surface (current implementation)
+## Discovered API surfac (current implementation)
 
 | Area | Method/Mechanism | Endpoint/Path | Auth | Consumed by | Notes |
 |---|---|---|---|---|---|
