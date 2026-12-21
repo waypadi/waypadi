@@ -13,10 +13,7 @@ const envSchema = z.object({
   // Auth
   NEXT_PUBLIC_AUTH_ENABLED: z.string().optional(),
 
-  // Payment provider (server-only — never exposed to the browser)
-  PAYMENT_PROVIDER: z.string().optional(),
-  PAYMENT_SECRET_KEY: z.string().optional(),
-  PAYMENT_WEBHOOK_SECRET: z.string().optional(),
+  // Payments are handled by the backend API only. No provider keys in frontend.
 
   // Maps / routing (public — used by map components in the browser)
   NEXT_PUBLIC_MAPS_PROVIDER: z.string().optional(),
