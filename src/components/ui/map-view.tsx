@@ -199,7 +199,15 @@ export function MapView({
           </a>
         ) : null}
       </div>
-      <div ref={containerRef} style={{ height }} className={`w-full${ready ? ' animate-fade-in' : ''}`} />
+      <div
+        className={`w-full${ready ? " animate-fade-in" : ""}`}
+        style={{ height }}
+      >
+        {/* Leaflet owns this div's class list. React must not re-render its
+            className, or the `leaflet-container` class (and Leaflet's CSS)
+            is lost after setReady triggers a re-render. */}
+        <div ref={containerRef} style={{ height: "100%", width: "100%" }} />
+      </div>
       {!ready && <Skeleton className="w-full" style={{ height }} />}
     </div>
   );
