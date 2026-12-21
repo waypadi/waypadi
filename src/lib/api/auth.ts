@@ -25,10 +25,16 @@ export type WebAuthResponse = {
 
 export type RegistrationPending = {
   verificationRequired: true;
+  code?: 'PHONE_VERIFICATION_REQUIRED' | 'EMAIL_VERIFICATION_REQUIRED';
+  /** Machine-readable routing hint published by the API. */
+  next?: 'verify-phone' | 'verify-email';
   channel: 'phone' | 'email';
   phone: string;
   email?: string;
   message: string;
+  resendCooldownSeconds?: number;
+  /** Present only while the API runs with OTP_DEV_MODE=true. */
+  devCode?: string;
 };
 
 /**
@@ -46,6 +52,16 @@ export function isRegistrationPending(
 }
 
 export type OtpChannel = 'phone' | 'email';
+
+/** Resend acknowledgement shared by the phone and email endpoints. */
+export type RegistrationResendAck = {
+  sent: boolean;
+  channel: OtpChannel;
+  phone?: string;
+  email?: string;
+  resendCooldownSeconds?: number;
+  devCode?: string;
+};
 
 export type OtpChallenge = {
   challengeId: string;
@@ -133,8 +149,11 @@ export async function verifyRegistration(input: {
 
 export async function resendRegistration(
   phone: string,
-): Promise<{ sent: boolean; phone: string }> {
-  return apiClient.post(endpoints.auth.registerResend, { phone });
+): Promise<RegistrationResendAck> {
+  return apiClient.post<RegistrationResendAck>(
+    endpoints.auth.registerResend,
+    { phone },
+  );
 }
 
 export async function verifyRegistrationEmail(input: {
@@ -150,10 +169,11 @@ export async function verifyRegistrationEmail(input: {
 
 export async function resendRegistrationEmail(
   email: string,
-): Promise<{ sent: boolean; email: string }> {
-  return apiClient.post(endpoints.auth.registerEmailResend, {
-    email: normalizeEmail(email),
-  });
+): Promise<RegistrationResendAck> {
+  return apiClient.post<RegistrationResendAck>(
+    endpoints.auth.registerEmailResend,
+    { email: normalizeEmail(email) },
+  );
 }
 
 export async function requestOtp(input: {

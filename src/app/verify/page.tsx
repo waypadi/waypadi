@@ -4,8 +4,8 @@ import { VerifyForm } from '@/components/auth/verify-form';
 import { PageShell } from '@/components/ui/surface';
 
 export const metadata: Metadata = {
-  title: 'Verify your phone — WayPadi',
-  description: 'Enter the verification code sent to your phone to finish creating your WayPadi account.',
+  title: 'Verify your account — WayPadi',
+  description: 'Enter the verification code we sent to your phone or email to finish creating your WayPadi account.',
 };
 
 export default function Page() {

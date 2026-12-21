@@ -16,6 +16,11 @@ import { registerSchema } from '@/lib/api/schemas/auth';
 import { ApiError } from '@/lib/api/errors';
 import { homePathForUser } from '@/lib/redirect';
 import type { RegistrationPolicy } from '@/lib/api/types';
+import {
+  channelFromNext,
+  handoffFromPending,
+  saveVerifyHandoff,
+} from '@/lib/verify-handoff';
 
 export function RegisterForm() {
   const router = useRouter();
@@ -71,12 +76,12 @@ export function RegisterForm() {
       const created = await register(parsed.data);
 
       if (isRegistrationPending(created)) {
-        const params = new URLSearchParams({
-          channel: created.channel,
-          phone: created.phone,
-        });
-        if (created.email) params.set('email', created.email);
-        router.push(`/verify?${params.toString()}`);
+        // Identifiers travel in session state; the URL carries only the
+        // channel so the raw phone/email never reaches browser history.
+        saveVerifyHandoff(handoffFromPending(created));
+        router.push(
+          `/verify?channel=${channelFromNext(created.next, created.channel)}`,
+        );
         return;
       }
 

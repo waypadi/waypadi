@@ -13,7 +13,23 @@ import { useAuth } from '@/components/auth/auth-provider';
 import { PasswordInput } from '@/components/ui/password-input';
 import { hasSessionHint, isRegistrationPending, login } from '@/lib/api/auth';
 import { loginSchema } from '@/lib/api/schemas/auth';
+import { ApiError } from '@/lib/api/errors';
 import { postAuthPath } from '@/lib/redirect';
+import {
+  channelFromNext,
+  handoffFromPending,
+  saveVerifyHandoff,
+} from '@/lib/verify-handoff';
+
+/** Friendly copy for the blocked sign-in codes the API can return. */
+const LOGIN_ERROR_COPY: Record<string, string> = {
+  EMAIL_REQUIRED:
+    'This account needs an email address before you can sign in. Contact WayPadi support to add one, then try again.',
+  ACCOUNT_LOCKED:
+    'Too many failed attempts. Your account is temporarily locked — try again in a few minutes.',
+  ACCOUNT_INACTIVE:
+    'This account is not active. Contact WayPadi support for help.',
+};
 
 export function LoginForm() {
   const router = useRouter();
@@ -54,14 +70,12 @@ export function LoginForm() {
 
       // Registration was started but a required verification step was never
       // completed. Continue the flow at the verification step instead of
-      // showing an error here.
+      // showing an error here, routing off the API's `next` hint.
       if (isRegistrationPending(response)) {
-        const params = new URLSearchParams({
-          channel: response.channel,
-          phone: response.phone,
-        });
-        if (response.email) params.set('email', response.email);
-        router.push(`/verify?${params.toString()}`);
+        saveVerifyHandoff(handoffFromPending(response));
+        router.push(
+          `/verify?channel=${channelFromNext(response.next, response.channel)}`,
+        );
         return;
       }
 
@@ -69,8 +83,13 @@ export function LoginForm() {
       router.replace(postAuthPath(response.user, nextParam));
       router.refresh();
     } catch (submitError) {
+      const apiCode =
+        submitError instanceof ApiError ? submitError.code : undefined;
       setError(
-        submitError instanceof Error ? submitError.message : 'Login failed',
+        (apiCode && LOGIN_ERROR_COPY[apiCode]) ||
+        (submitError instanceof Error
+          ? submitError.message
+          : 'Login failed'),
       );
       setPending(false);
     }

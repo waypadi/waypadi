@@ -11,6 +11,7 @@ import { PageShell, cardClass } from '@/components/ui/surface';
 import {
   changePassword,
   confirmEmailVerification,
+  getRegistrationPolicy,
   getSessions,
   logoutAll,
   requestEmailVerification,
@@ -75,6 +76,7 @@ export function ProfilePanel() {
   const [verifying, setVerifying] = useState(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [verificationMessage, setVerificationMessage] = useState<string | null>(null);
+  const [emailVerificationRequired, setEmailVerificationRequired] = useState(false);
 
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [changingPassword, setChangingPassword] = useState(false);
@@ -118,6 +120,22 @@ export function ProfilePanel() {
   useEffect(() => {
     if (userId) void loadSessions();
   }, [userId, loadSessions]);
+
+  // The email-verification affordance only appears when the platform toggle
+  // asks for verified emails; with the toggle off the section stays hidden.
+  useEffect(() => {
+    let active = true;
+    getRegistrationPolicy()
+      .then((policy) => {
+        if (active) setEmailVerificationRequired(policy.requireEmailVerification);
+      })
+      .catch(() => {
+        // Keep the section hidden when the policy cannot be read.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleProfileSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -169,11 +187,11 @@ export function ProfilePanel() {
     }
   }
 
-  async function handleConfirmEmailVerification() {
+  async function handleConfirmEmailVerification(rawCode = verificationCode) {
     if (!verification) return;
     setVerificationError(null);
 
-    const parsed = otpCodeSchema.safeParse(verificationCode);
+    const parsed = otpCodeSchema.safeParse(rawCode);
     if (!parsed.success) {
       setVerificationError(parsed.error.issues[0]?.message || 'Enter the 6-digit code');
       return;
@@ -341,9 +359,8 @@ export function ProfilePanel() {
           </span>
           <span className="text-[11px] font-bold text-[#4a3726]">{user.phone}</span>
           <span
-            className={`text-[9px] font-bold uppercase tracking-[0.8px] ${
-              phoneVerified ? 'text-[#256b4b]' : 'text-[#a66a24]'
-            }`}
+            className={`text-[9px] font-bold uppercase tracking-[0.8px] ${phoneVerified ? 'text-[#256b4b]' : 'text-[#a66a24]'
+              }`}
           >
             {phoneVerified ? 'Verified' : 'Unverified'}
           </span>
@@ -485,79 +502,92 @@ export function ProfilePanel() {
             </form>
           </section>
 
-          <section className={`${cardClass} p-5`}>
-            <h2 className="mb-1 font-display text-lg font-bold tracking-[-0.6px]">
-              Email verification
-            </h2>
-            <p className="mb-4 text-[11px] leading-[1.7] text-[#918373]">
-              Verified email addresses can be used to log in and recover your account.
-            </p>
-
-            {emailVerified ? (
-              <AuthAlert tone="success">
-                {user.email} is verified on this account.
-              </AuthAlert>
-            ) : !user.email ? (
-              <p className="m-0 text-[12px] text-[#918373]">
-                Add an email address above and save your details to enable verification.
+          {emailVerified || emailVerificationRequired ? (
+            <section className={`${cardClass} p-5`}>
+              <h2 className="mb-1 font-display text-lg font-bold tracking-[-0.6px]">
+                Email verification
+              </h2>
+              <p className="mb-4 text-[11px] leading-[1.7] text-[#918373]">
+                Verified email addresses can be used to log in and recover your account.
               </p>
-            ) : verification ? (
-              <div className="grid gap-3">
-                <p className="m-0 text-[11px] text-[#918373]">
-                  Enter the code sent to {verification.destination}.
+
+              {emailVerified ? (
+                <AuthAlert tone="success">
+                  {user.email} is verified on this account.
+                </AuthAlert>
+              ) : !user.email ? (
+                <p className="m-0 text-[12px] text-[#918373]">
+                  Add an email address above and save your details to enable verification.
                 </p>
-                <OtpInput
-                  value={verificationCode}
-                  onChange={(value) => {
-                    setVerificationCode(value);
-                    setVerificationError(null);
-                  }}
-                  autoFocus
-                  invalid={Boolean(verificationError)}
-                  disabled={verifying}
-                  label="Email verification code"
-                />
-                <DevCodeHint code={verification.devCode} />
-                {verificationError ? <AuthAlert>{verificationError}</AuthAlert> : null}
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    className={primaryButtonClass}
-                    type="button"
-                    onClick={handleConfirmEmailVerification}
-                    disabled={verifying || verificationCode.length !== 6}
-                  >
-                    {verifying ? 'Verifying…' : 'Verify email'}
-                  </button>
-                  <button
-                    className={secondaryButtonClass}
-                    type="button"
-                    onClick={() => {
-                      setVerification(null);
-                      setVerificationCode('');
+              ) : verification ? (
+                <div className="grid gap-3">
+                  <p className="m-0 text-[11px] text-[#918373]">
+                    Enter the code sent to {verification.destination}.
+                  </p>
+                  <OtpInput
+                    value={verificationCode}
+                    onChange={(value) => {
+                      setVerificationCode(value);
+                      setVerificationError(null);
+                      // A full 6-digit entry (typed or pasted) submits itself.
+                      if (
+                        !verifying &&
+                        verification &&
+                        value.replace(/\D/g, '').length === 6
+                      ) {
+                        void handleConfirmEmailVerification(value);
+                      }
                     }}
+                    autoFocus
+                    invalid={Boolean(verificationError)}
                     disabled={verifying}
+                    label="Email verification code"
+                  />
+                  <DevCodeHint code={verification.devCode} />
+                  {verificationError ? <AuthAlert>{verificationError}</AuthAlert> : null}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className={primaryButtonClass}
+                      type="button"
+                      onClick={() => void handleConfirmEmailVerification()}
+                      disabled={
+                        verifying ||
+                        verificationCode.replace(/\D/g, '').length !== 6
+                      }
+                    >
+                      {verifying ? 'Verifying…' : 'Verify email'}
+                    </button>
+                    <button
+                      className={secondaryButtonClass}
+                      type="button"
+                      onClick={() => {
+                        setVerification(null);
+                        setVerificationCode('');
+                      }}
+                      disabled={verifying}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid gap-3">
+                  {verificationError ? <AuthAlert>{verificationError}</AuthAlert> : null}
+                  {verificationMessage ? (
+                    <AuthAlert tone="success">{verificationMessage}</AuthAlert>
+                  ) : null}
+                  <button
+                    className={`${primaryButtonClass} w-fit`}
+                    type="button"
+                    onClick={handleRequestEmailVerification}
+                    disabled={verifying || !user.email}
                   >
-                    Cancel
+                    {verifying ? 'Sending code…' : 'Verify this email'}
                   </button>
                 </div>
-              </div>
-            ) : (
-              <div className="grid gap-3">
-                {verificationError ? <AuthAlert>{verificationError}</AuthAlert> : null}
-                {verificationMessage ? (
-                  <AuthAlert tone="success">{verificationMessage}</AuthAlert>
-                ) : null}
-                <button
-                  className={`${primaryButtonClass} w-fit`}
-                  type="button"
-                  onClick={handleRequestEmailVerification}
-                  disabled={verifying || !user.email}
-                >
-                  {verifying ? 'Sending code…' : 'Verify this email'}
-                </button>
-              </div>
-            )}
-          </section>
+              )}
+            </section>
+          ) : null}
         </div>
 
         <div className="grid gap-4">
